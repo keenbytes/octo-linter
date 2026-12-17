@@ -1,0 +1,13 @@
+name: Security PR code run on issue_comment
+on: issue_comment
+permissions:
+  contents: read
+jobs:
+  test-on-comment:
+    if: github.event.issue.pull_request && contains(github.event.comment.body, '/test')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+      - run: pip install . && pytest

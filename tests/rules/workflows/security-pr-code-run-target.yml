@@ -1,0 +1,82 @@
+name: Security PR code run on pull_request_target
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  checkout-head-sha:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: install
+        run: npm install
+  checkout-head-ref-local-action:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.head_ref }}
+      - name: Echo
+        run: echo "Checked out"
+      - name: Build
+        uses: ./.github/actions/build
+  checkout-merge-ref:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+      - run: make test
+  gh-pr-checkout:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: checkout-and-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr checkout "$NUMBER"
+          ./scripts/test.sh
+  git-fetch-then-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: fetch
+        run: |
+          git fetch origin "pull/${{ github.event.pull_request.number }}/head:pr"
+          git checkout pr
+      - id: test
+        run: |
+          echo "Testing"
+          go test ./...
+  safe-label:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/labeler@v5
+  safe-base-checkout:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install && npm test
+  safe-checkout-without-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: |
+          echo "Files changed:"
+          git diff --name-only HEAD~1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code
+          path: .
