@@ -198,6 +198,10 @@ func main() {
 				N: "security.WorkflowPermissionsRequired",
 			},
 			//nolint:exhaustruct
+			"security__workflow_permissions_write_allowed": {
+				N: "security.WorkflowPermissionsWriteAllowed",
+			},
+			//nolint:exhaustruct
 			"security__workflow_secrets_inherit_allowed_for": {
 				N: "security.WorkflowSecretsInheritAllowedFor",
 			},

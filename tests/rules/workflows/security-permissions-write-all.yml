@@ -1,0 +1,8 @@
+name: security WorkflowPermissionsWriteAllowed write-all
+description: Test for rule/security/WorkflowPermissionsWriteAllowed - write-all at the top level
+permissions: write-all
+jobs:
+  job1:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v3
