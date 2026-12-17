@@ -78,7 +78,7 @@ rules:
 
   security:
     workflow_permissions_required: workflow-or-job
-    workflow_permissions_write_allowed: ['pull-requests', 'checks', 'statuses']
+    workflow_permissions_write_allowed: ['pull-requests', 'checks', 'statuses', 'security-events']
     workflow_secrets_inherit_allowed_for: []
     workflow_run_no_env_dump: true
     workflow_run_no_xtrace_with_secrets: true

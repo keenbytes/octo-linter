@@ -3,6 +3,7 @@ package security
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter/glitch"
@@ -90,22 +91,19 @@ func (r WorkflowPermissionsRequired) Lint(
 
 		return r.lintJobs(
 			workflowInstance,
-			"job '%s' should have 'permissions' defined, or the workflow should have them at the top level",
+			" defined, or the workflow should have them at the top level",
 			chErrors,
 		), nil
 	default:
-		return r.lintJobs(
-			workflowInstance,
-			"job '%s' should have 'permissions' defined",
-			chErrors,
-		), nil
+		return r.lintJobs(workflowInstance, " defined", chErrors), nil
 	}
 }
 
-// lintJobs reports every job without 'permissions', in a stable order.
+// lintJobs reports the jobs without 'permissions' in one message, so that a workflow with many jobs does not get
+// the same message for each of them. errSuffix ends the message.
 func (r WorkflowPermissionsRequired) lintJobs(
 	workflowInstance *workflow.Workflow,
-	errFormat string,
+	errSuffix string,
 	chErrors chan<- glitch.Glitch,
 ) bool {
 	jobNames := make([]string, 0, len(workflowInstance.Jobs))
@@ -116,13 +114,43 @@ func (r WorkflowPermissionsRequired) lintJobs(
 		}
 	}
 
-	sort.Strings(jobNames)
-
-	for _, jobName := range jobNames {
-		r.report(workflowInstance, fmt.Sprintf(errFormat, jobName), chErrors)
+	if len(jobNames) == 0 {
+		return true
 	}
 
-	return len(jobNames) == 0
+	sort.Strings(jobNames)
+
+	if len(jobNames) == 1 {
+		r.report(
+			workflowInstance,
+			fmt.Sprintf("job '%s' should have 'permissions'", jobNames[0])+errSuffix,
+			chErrors,
+		)
+
+		return false
+	}
+
+	r.report(
+		workflowInstance,
+		fmt.Sprintf("jobs %s should have 'permissions'", quotedList(jobNames))+errSuffix,
+		chErrors,
+	)
+
+	return false
+}
+
+// quotedList returns the names quoted and joined, e.g. "'a', 'b' and 'c'".
+func quotedList(names []string) string {
+	quoted := make([]string, 0, len(names))
+	for _, name := range names {
+		quoted = append(quoted, "'"+name+"'")
+	}
+
+	if len(quoted) == 1 {
+		return quoted[0]
+	}
+
+	return strings.Join(quoted[:len(quoted)-1], ", ") + " and " + quoted[len(quoted)-1]
 }
 
 func (r WorkflowPermissionsRequired) report(

@@ -9,7 +9,7 @@ version: '3'
 rules:
   security:
     workflow_permissions_required: workflow-or-job
-    workflow_permissions_write_allowed: ['pull-requests', 'checks', 'statuses']
+    workflow_permissions_write_allowed: ['pull-requests', 'checks', 'statuses', 'security-events']
     workflow_secrets_inherit_allowed_for: []
     workflow_run_no_env_dump: true
     workflow_run_no_xtrace_with_secrets: true
@@ -66,6 +66,9 @@ for the called workflow.
 |`job`|In every job.|
 |`false`|Nowhere: the rule is disabled.|
 
+Jobs without `permissions` in one workflow are reported in one message, e.g. *jobs 'build' and 'test' should have
+'permissions' defined, or the workflow should have them at the top level*.
+
 ### workflow_permissions_write_allowed
 
 Lists the scopes that can be set to `write`, for example `contents`, `packages`, `id-token` or `pull-requests`. Any other
@@ -98,6 +101,10 @@ or a map with exceptions for workflows and jobs:
 The scopes allowed for a job are the sum of the ones for `'*'`, its workflow and the job itself. The top-level `permissions`
 of a workflow apply to all its jobs, so they are checked against `'*'` and the workflow's entry only: when only one job needs
 a scope, set it in that job's `permissions` and add a `workflow:job` entry.
+
+The default configuration allows `pull-requests`, `checks`, `statuses` and `security-events`. They let a job comment on
+pull requests, report checks and statuses of commits, and upload code scanning results (e.g. SARIF from CodeQL or
+gosec), but not change the code, publish packages or get cloud credentials.
 
 ### workflow_secrets_inherit_allowed_for
 
