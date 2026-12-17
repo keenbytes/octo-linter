@@ -17,4 +17,6 @@ var (
 	)
 	errUnknownPermissionScope = errors.New("unknown permission scope")
 	errFileInvalidType        = errors.New("file is of invalid type")
+	errValueNotBool           = errors.New("value should be bool")
+	errUnknownRunCheck        = errors.New("unknown check")
 )

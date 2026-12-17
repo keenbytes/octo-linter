@@ -1,6 +1,6 @@
 # security
 
-Group of rules checking permissions and secrets in workflows.
+Group of rules checking permissions and secrets in workflows and actions.
 
 ## Rules
 
@@ -11,10 +11,24 @@ rules:
     workflow_permissions_required: workflow-or-job
     workflow_permissions_write_allowed: ['pull-requests', 'checks', 'statuses']
     workflow_secrets_inherit_allowed_for: []
+    workflow_run_no_env_dump: true
+    workflow_run_no_xtrace_with_secrets: true
+    workflow_run_no_secrets_interpolation: true
+    workflow_run_no_secret_transform: true
+    workflow_run_no_unmasked_secret_output: true
+    workflow_run_no_credentials_print: true
+    action_run_no_env_dump: true
+    action_run_no_xtrace_with_secrets: true
+    action_run_no_secrets_interpolation: true
+    action_run_no_secret_transform: true
+    action_run_no_unmasked_secret_output: true
+    action_run_no_credentials_print: true
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
       - workflow_secrets_inherit_allowed_for
+      - workflow_run_no_env_dump
+      # ... and the other workflow_run_no_* and action_run_no_* rules
 ```
 
 |Rule|Description|Value|
@@ -22,6 +36,12 @@ rules:
 |workflow_permissions_required|Checks whether `permissions` are set explicitly, so the workflow does not rely on the default `GITHUB_TOKEN` permissions, which can grant write access. See [below](#workflow_permissions_required) for the possible values.|`bool` or `string`|
 |workflow_permissions_write_allowed|Checks whether `permissions` set to `write` only the allowed scopes, globally or per workflow and job. `permissions: write-all` is never allowed. See [below](#workflow_permissions_write_allowed).|`[]string` or `map[string][]string`|
 |workflow_secrets_inherit_allowed_for|Checks whether jobs calling a reusable workflow use `secrets: inherit`, which passes all the caller's secrets to the called workflow. It is allowed only for the called workflows in the list. See [below](#workflow_secrets_inherit_allowed_for).|`[]string`|
+|workflow_run_no_env_dump, action_run_no_env_dump|Checks for commands that print all environment variables, e.g. `env`, `printenv`, `export -p` or `set`, in a step that uses secrets. See [below](#leaking-secrets-in-run).|`bool`|
+|workflow_run_no_xtrace_with_secrets, action_run_no_xtrace_with_secrets|Checks for `set -x`, `set -o xtrace`, `bash -x` and a `shell` (or `defaults.run.shell`) with `-x`, which print every command with expanded variables, in a step that uses secrets.|`bool`|
+|workflow_run_no_secrets_interpolation, action_run_no_secrets_interpolation|Checks for secrets put straight into the script with `${{ }}`, e.g. `${{ secrets.TOKEN }}`, instead of passing them in `env`. Works for any shell.|`bool`|
+|workflow_run_no_secret_transform, action_run_no_secret_transform|Checks for secrets that are changed, e.g. with `base64`, `jq` or `${TOKEN:0:4}`, and printed: GitHub does not mask the result.|`bool`|
+|workflow_run_no_unmasked_secret_output, action_run_no_unmasked_secret_output|Checks for values that GitHub does not mask, e.g. tokens obtained in the step, written to `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` without `::add-mask::`.|`bool`|
+|workflow_run_no_credentials_print, action_run_no_credentials_print|Checks for commands that print credentials, e.g. `aws ecr get-login-password` or `gh auth token`, when their output goes to the log instead of a variable or another command.|`bool`|
 
 ### workflow_permissions_required
 
@@ -86,3 +106,33 @@ jobs:
     secrets:
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 ```
+
+### Leaking secrets in run
+
+GitHub replaces the values of secrets with `***` in logs. It does not mask values made from a secret, for example a
+secret in base64 or a field of a JSON secret, nor credentials obtained while the job runs, for example a token from
+`aws ecr get-login-password`. The `*_run_no_*` rules look for the ways these end up in the log.
+
+A step uses secrets when its script or its `env` (or the job's or the workflow's `env`) refers to `secrets`,
+`github.token` or an input whose name looks like a secret, or when it has an environment variable whose name looks like
+a secret, for example `API_TOKEN` or `DB_PASSWORD`. Names containing `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`,
+`PASSPHRASE`, `API_KEY`, `PRIVATE_KEY` or `CREDENTIAL` look like secrets.
+
+|Rule|Reported|Not reported|
+|----|--------|------------|
+|`run_no_env_dump`|`env`, `printenv \| sort`|`env > env.txt`, `printenv HOME`, `env FOO=bar ./script.sh`, `env \| wc -l`|
+|`run_no_xtrace_with_secrets`|`set -x`, `set -euxo pipefail`, `shell: bash -x {0}`|`set +x`, `set -euo pipefail`, `set -x` in a step without secrets|
+|`run_no_secrets_interpolation`|`./deploy.sh --token "${{ secrets.TOKEN }}"`|`./deploy.sh --token "$TOKEN"` with `TOKEN: ${{ secrets.TOKEN }}` in `env`|
+|`run_no_secret_transform`|`echo "$TOKEN" \| base64`, `echo "$CREDS" \| jq -r .password`, `echo "${TOKEN:0:4}"`|`echo "$TOKEN" \| base64 -d \| docker login --password-stdin`, `curl -H "Authorization: Bearer $TOKEN" ... \| jq`|
+|`run_no_unmasked_secret_output`|`TOKEN=$(./get-token.sh)` then `echo "token=$TOKEN" >> "$GITHUB_OUTPUT"`|the same with `echo "::add-mask::$TOKEN"` first; a secret as it is, e.g. `$DEPLOY_TOKEN` set to `${{ secrets.DEPLOY_TOKEN }}`|
+|`run_no_credentials_print`|`aws ecr get-login-password`, `gh auth token`|`aws ecr get-login-password \| docker login --password-stdin ...`, `TOKEN=$(gh auth token)`|
+
+Limitations:
+
+* The rules are heuristics: scripts are split into commands, but not fully parsed as a shell would do it. Report false
+  positives and missed cases as issues.
+* Only scripts for `bash`, `sh` and similar shells are checked, apart from `run_no_secrets_interpolation`, which works
+  for any shell.
+* Scripts in separate files, e.g. `run: ./deploy.sh`, are not checked, nor are `eval` and variables referenced
+  indirectly.
+* Errors name the job and the step (its `id`, `name` or number), as they have no line numbers.

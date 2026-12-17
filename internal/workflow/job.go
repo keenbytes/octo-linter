@@ -17,7 +17,8 @@ type Job struct {
 	Permissions any `yaml:"permissions"`
 	// Secrets is nil when the field is absent, the string 'inherit', or a map of secrets
 	// passed to a called (reusable) workflow.
-	Secrets any `yaml:"secrets"`
+	Secrets  any       `yaml:"secrets"`
+	Defaults *Defaults `yaml:"defaults"`
 }
 
 // SetParentType sets parent type for all the steps.
