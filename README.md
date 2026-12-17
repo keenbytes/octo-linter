@@ -93,7 +93,7 @@ docker run --platform=linux/amd64 --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/output:/output \
-  ghcr.io/keenbytes/octo-linter/octo-linter:v3.6.0 \
+  ghcr.io/keenbytes/octo-linter/octo-linter:v3.7.0 \
   lint -p /dot-github -l WARN -c /config/config.yml -o /output -u 10
 ````
 
