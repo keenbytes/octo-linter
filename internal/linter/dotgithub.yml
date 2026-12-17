@@ -189,6 +189,8 @@ rules:
     action_run_no_unmasked_secret_output: true
     action_run_no_credentials_print: true
     action_run_no_untrusted_input_interpolation: true
+    # The rules that report injecting code and running code from pull requests with the secrets of the repository are
+    # errors, as each finding is a vulnerability. The other rules are heuristics, and are warnings.
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
@@ -199,17 +201,12 @@ rules:
       - workflow_run_no_secret_transform
       - workflow_run_no_unmasked_secret_output
       - workflow_run_no_credentials_print
-      - workflow_run_no_untrusted_input_interpolation
-      - workflow_privileged_trigger_no_pr_code_run
-      - workflow_on_workflow_run_no_pr_code_run
-      - workflow_privileged_trigger_no_artifact_in_github_env
       - action_run_no_env_dump
       - action_run_no_xtrace_with_secrets
       - action_run_no_secrets_interpolation
       - action_run_no_secret_transform
       - action_run_no_unmasked_secret_output
       - action_run_no_credentials_print
-      - action_run_no_untrusted_input_interpolation
 
 # Overrides for external actions.
 overrides:

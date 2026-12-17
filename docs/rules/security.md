@@ -32,13 +32,16 @@ rules:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
       - workflow_secrets_inherit_allowed_for
-      - workflow_privileged_trigger_no_pr_code_run
-      - workflow_on_workflow_run_no_pr_code_run
-      - workflow_privileged_trigger_no_artifact_in_github_env
       - workflow_run_no_env_dump
-      # ... and the other workflow_run_no_* and action_run_no_* rules, including
+      # ... and the other workflow_run_no_* and action_run_no_* rules, except
       # workflow_run_no_untrusted_input_interpolation and action_run_no_untrusted_input_interpolation
 ```
+
+In the default configuration, `workflow_run_no_untrusted_input_interpolation`, `action_run_no_untrusted_input_interpolation`,
+`workflow_privileged_trigger_no_pr_code_run`, `workflow_on_workflow_run_no_pr_code_run` and
+`workflow_privileged_trigger_no_artifact_in_github_env` are errors: each of their findings is a way to run code with
+the secrets of the repository. The other rules are heuristics and are warnings. Add a rule to `warning_only` to make it
+a warning.
 
 |Rule|Description|Value|
 |----|-----------|-----|
