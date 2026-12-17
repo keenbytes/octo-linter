@@ -5,14 +5,17 @@ on:
   push:
     branches:
       - main
-    
+
+permissions:
+  contents: read
+
 jobs:
   main:
     name: Build and run
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -26,7 +29,7 @@ jobs:
         run: go generate ./...
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: latest
 
@@ -64,6 +67,12 @@ jobs:
           cmd/octo-linter/octo-linter lint -p tests/all-valid
           if [[ $? != 0 ]]; then
             echo "!!! octo-linter should return exit code 0 for valid .github directory"
+            exit 1
+          fi
+
+          cmd/octo-linter/octo-linter lint -p .github
+          if [[ $? != 0 ]]; then
+            echo "!!! octo-linter should return exit code 0 for the workflows of this repository"
             exit 1
           fi
           set -e

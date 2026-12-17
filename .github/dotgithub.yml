@@ -1,0 +1,224 @@
+# octo-linter configuration of this repository: the default one, with the exceptions in
+# security.workflow_permissions_write_allowed for the release workflows.
+#
+# Rules are grouped. Every rule is listed below with its default value, and with a short description and a link to its
+# documentation in the comment above it.
+#
+#   * A rule runs only when it is in this file. Rules added in newer versions of octo-linter do not run until they are
+#     added here: compare this file with the output of 'octo-linter init -d new-dotgithub.yml' after upgrading.
+#   * 'false' disables any rule, whatever value it takes otherwise.
+#   * 'warning_only' in a group lists the rules of the group that are reported as warnings instead of errors.
+#     octo-linter exits with 1 when there are errors, and with 2 when there are only warnings.
+#
+# Documentation: https://github.com/keenbytes/octo-linter/tree/main/docs/rules
+version: '3'
+rules:
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/filenames.md
+  filenames:
+    # Allowed extensions of action files: action.yml or action.yaml.
+    action_filename_extensions_allowed: ['yml']
+    # Naming convention of the directories of actions.
+    action_directory_name_format: dash-case
+    # Allowed extensions of workflow files.
+    workflow_filename_extensions_allowed: ['yml']
+    # Naming convention of the names of workflow files, without the extension.
+    workflow_filename_base_format: dash-case;underscore-prefix-allowed
+    warning_only:
+      - action_directory_name_format
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/naming_conventions.md
+  naming_conventions:
+    # Naming convention of action inputs.
+    action_input_name_format: dash-case
+    # Naming convention of action outputs.
+    action_output_name_format: dash-case
+    # Naming convention of variables referenced in actions, e.g. ${{ env.NAME }}, ${{ vars.NAME }}.
+    action_referenced_variable_format: ALL_CAPS
+    # Naming convention of 'env' of action steps.
+    action_step_env_format: ALL_CAPS
+    # Naming convention of 'env' of workflows.
+    workflow_env_format: ALL_CAPS
+    # Naming convention of 'env' of jobs.
+    workflow_job_env_format: ALL_CAPS
+    # Naming convention of 'env' of steps in jobs.
+    workflow_job_step_env_format: ALL_CAPS
+    # Naming convention of variables referenced in workflows, e.g. ${{ env.NAME }}, ${{ vars.NAME }}.
+    workflow_referenced_variable_format: ALL_CAPS
+    # Naming convention of 'workflow_dispatch' inputs.
+    workflow_dispatch_input_name_format: dash-case
+    # Naming convention of 'workflow_call' inputs.
+    workflow_call_input_name_format: dash-case
+    # Naming convention of job names.
+    workflow_job_name_format: dash-case
+    # Name of the job when a workflow has only one job.
+    workflow_single_job_only_name: main
+    warning_only:
+      - action_input_name_format
+      - action_output_name_format
+      - action_step_env_format
+      - workflow_env_format
+      - workflow_referenced_variable_format
+      - workflow_job_name_format
+      - workflow_job_step_env_format
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/required_fields.md
+  required_fields:
+    # Fields required at the top level of actions.
+    action_requires: ['name', 'description']
+    # Fields required in action inputs.
+    action_input_requires: ['description']
+    # Fields required in action outputs.
+    action_output_requires: ['description']
+    # Fields required at the top level of workflows.
+    workflow_requires: ['name']
+    # Fields required in 'workflow_dispatch' inputs.
+    workflow_dispatch_input_requires: ['description']
+    # Fields required in 'workflow_call' inputs.
+    workflow_call_input_requires: ['description']
+    # Every job has 'runs-on' or 'uses'.
+    workflow_requires_uses_or_runs_on_required: true
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/referenced_variables.md
+  referenced_variables_in_actions:
+    # References with one word only, e.g. ${{ something }} instead of ${{ inputs.something }}.
+    not_one_word: true
+    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands. 'matrix'
+    # values are not reported, as they are set in the workflow itself.
+    not_in_double_quotes: true
+    warning_only:
+      - not_one_word
+      - not_in_double_quotes
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/referenced_variables.md
+  referenced_variables_in_workflows:
+    # References with one word only, e.g. ${{ something }} instead of ${{ inputs.something }}.
+    not_one_word: true
+    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands. 'matrix'
+    # values are not reported, as they are set in the workflow itself.
+    not_in_double_quotes: true
+    warning_only:
+      - not_in_double_quotes
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/used_actions.md
+  used_actions_in_action_steps:
+    # Where actions in 'uses' can come from: local-only, external-only or local-or-external.
+    source: local-or-external
+    # Actions in 'uses' exist: local ones in the repository, external ones on GitHub.
+    must_exist: ['local', 'external']
+    # Required inputs of actions in 'uses' are set, and no unknown inputs are set.
+    must_have_valid_inputs: true
+    # External actions are pinned to a full commit SHA, or to a version tag. Levels: sha, tag, any.
+    must_be_pinned:
+      '*': sha
+      'actions/*': tag
+      'github/*': tag
+    warning_only:
+      - source
+      - must_be_pinned
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/used_actions.md
+  used_actions_in_workflow_job_steps:
+    # Where actions in 'uses' can come from: local-only, external-only or local-or-external.
+    source: local-or-external
+    # Actions in 'uses' exist: local ones in the repository, external ones on GitHub.
+    must_exist: ['local', 'external']
+    # Required inputs of actions in 'uses' are set, and no unknown inputs are set.
+    must_have_valid_inputs: true
+    # External actions and reusable workflows are pinned to a full commit SHA, or to a version tag. Levels: sha, tag,
+    # any.
+    must_be_pinned:
+      '*': sha
+      'actions/*': tag
+      'github/*': tag
+    warning_only:
+      - must_be_pinned
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/dependencies.md
+  dependencies:
+    # Jobs in 'needs' exist.
+    workflow_needs_field_must_contain_already_existing_jobs: true
+    # Inputs referenced in actions are defined.
+    action_referenced_input_must_exists: true
+    # Step outputs referenced in actions are set by earlier steps.
+    action_referenced_step_output_must_exist: true
+    # Variables and secrets referenced in workflows exist in the files given with the -l and -s flags.
+    workflow_referenced_variable_must_exists_in_attached_file: true
+    # Inputs referenced in workflows are defined.
+    workflow_referenced_input_must_exists: true
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/workflow_runners.md
+  workflow_runners:
+    # 'runs-on' does not use a 'latest' runner image, which changes over time.
+    not_latest: true
+    warning_only:
+      - not_latest
+
+  # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/security.md
+  security:
+    # 'permissions' are set at the top level of workflows or in every job: workflow-or-job, workflow, job or false.
+    workflow_permissions_required: workflow-or-job
+    # Scopes that 'permissions' can set to 'write'. A map of '*', workflows and 'workflow:job' to lists of scopes
+    # allows more scopes for some workflows and jobs. 'write-all' is never allowed.
+    workflow_permissions_write_allowed:
+      '*': ['pull-requests', 'checks', 'statuses', 'security-events']
+      # Releases: goreleaser creates the release, and cosign signs it with an OIDC token.
+      'release:main': ['contents', 'id-token']
+      # Pushes the Docker image to ghcr.io.
+      'push:main': ['packages']
+    # Called reusable workflows that can get all the secrets with 'secrets: inherit'.
+    workflow_secrets_inherit_allowed_for: []
+    # Commands that print all environment variables, e.g. 'env', in steps using secrets.
+    workflow_run_no_env_dump: true
+    # 'set -x' and shells with '-x', which print commands with expanded variables, in steps using secrets.
+    workflow_run_no_xtrace_with_secrets: true
+    # Secrets put straight into scripts with ${{ }} instead of 'env'.
+    workflow_run_no_secrets_interpolation: true
+    # Secrets changed, e.g. with base64, and printed: GitHub does not mask the result.
+    workflow_run_no_secret_transform: true
+    # Values that GitHub does not mask written to GITHUB_OUTPUT, GITHUB_ENV or GITHUB_STATE without ::add-mask::.
+    workflow_run_no_unmasked_secret_output: true
+    # Commands that print credentials, e.g. 'gh auth token', to the log.
+    workflow_run_no_credentials_print: true
+    # Data that anyone can set, e.g. the title of a pull request, put straight into scripts with ${{ }}.
+    workflow_run_no_untrusted_input_interpolation: true
+    # Jobs that check out and run the code of a pull request in workflows on pull_request_target or issue_comment.
+    workflow_privileged_trigger_no_pr_code_run: true
+    # Jobs that check out and run the code of a pull request in workflows on workflow_run.
+    workflow_on_workflow_run_no_pr_code_run: true
+    # Data from artifacts written to GITHUB_ENV or GITHUB_PATH in privileged workflows.
+    workflow_privileged_trigger_no_artifact_in_github_env: true
+    # The same checks of 'run' as the workflow_run_no_* rules above, in actions.
+    action_run_no_env_dump: true
+    action_run_no_xtrace_with_secrets: true
+    action_run_no_secrets_interpolation: true
+    action_run_no_secret_transform: true
+    action_run_no_unmasked_secret_output: true
+    action_run_no_credentials_print: true
+    action_run_no_untrusted_input_interpolation: true
+    # The rules that report injecting code and running code from pull requests with the secrets of the repository are
+    # errors, as each finding is a vulnerability. The other rules are heuristics, and are warnings.
+    warning_only:
+      - workflow_permissions_required
+      - workflow_permissions_write_allowed
+      - workflow_secrets_inherit_allowed_for
+      - workflow_run_no_env_dump
+      - workflow_run_no_xtrace_with_secrets
+      - workflow_run_no_secrets_interpolation
+      - workflow_run_no_secret_transform
+      - workflow_run_no_unmasked_secret_output
+      - workflow_run_no_credentials_print
+      - action_run_no_env_dump
+      - action_run_no_xtrace_with_secrets
+      - action_run_no_secrets_interpolation
+      - action_run_no_secret_transform
+      - action_run_no_unmasked_secret_output
+      - action_run_no_credentials_print
+
+# Overrides for external actions.
+overrides:
+  # Outputs of external actions that are set dynamically, as regular expressions, so that references to them are not
+  # reported as unknown.
+  external_actions_outputs:
+    aws-actions/amazon-ecr-login@v2:
+      - ^docker_(username|password)_[0-9]+_dkr_ecr_[a-z1-6_]+_amazonaws_com$
+      - ^docker_(username|password)_public_ecr_aws$

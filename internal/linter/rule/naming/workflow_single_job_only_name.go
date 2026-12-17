@@ -14,7 +14,7 @@ type WorkflowSingleJobOnlyName struct{}
 
 // ConfigName returns the name of the rule as defined in the configuration file.
 func (r WorkflowSingleJobOnlyName) ConfigName(int) string {
-	return "filenames__workflow_filename_base_format"
+	return "naming_conventions__workflow_single_job_only_name"
 }
 
 // FileType returns an integer that specifies the file types (action and/or workflow) the rule targets.

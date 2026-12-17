@@ -2,7 +2,11 @@ package linter
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
+
+	"octo-linter/internal/linter/rule"
 )
 
 func TestConfigWarningOnly(t *testing.T) {
@@ -170,5 +174,91 @@ rules:
 
 	if len(cfg.Rules) != 1 {
 		t.Errorf("only the known rule should be added, got %d rules", len(cfg.Rules))
+	}
+}
+
+func TestRuleConfigNamesMatchConfigKeys(t *testing.T) {
+	t.Parallel()
+
+	//nolint:exhaustruct
+	defaultCfg := &Config{}
+
+	err := defaultCfg.ReadDefaultFile()
+	if err != nil {
+		t.Fatalf("cannot read the default config: %s", err.Error())
+	}
+
+	for groupName, group := range defaultCfg.RulesConfig {
+		for ruleName, value := range group {
+			if ruleName == "warning_only" {
+				continue
+			}
+
+			fullName := groupName + "__" + ruleName
+
+			if disabled, isBool := value.(bool); isBool && !disabled {
+				value = true
+			}
+
+			//nolint:exhaustruct
+			cfg := &Config{}
+
+			err := cfg.addRuleFromConfig(fullName, value)
+			if err != nil || len(cfg.Rules) != 1 {
+				t.Errorf("cannot add rule %s: %v", fullName, err)
+
+				continue
+			}
+
+			// The linter gets the name with the type of the linted file, and uses it in messages and to find the rule
+			// in 'warning_only', so it must be the config key for one of the types.
+			ruleInstance := cfg.Rules[0].Rule
+			actionName := ruleInstance.ConfigName(rule.DotGithubFileTypeAction)
+			workflowName := ruleInstance.ConfigName(rule.DotGithubFileTypeWorkflow)
+
+			if actionName != fullName && workflowName != fullName {
+				t.Errorf(
+					"rule %s returns different names from ConfigName: %s and %s",
+					fullName,
+					actionName,
+					workflowName,
+				)
+			}
+		}
+	}
+}
+
+// TestRepositoryConfigHasAllRules checks that the configuration of this repository, which is used to lint its own
+// workflows, has the same rules as the default one, so new rules also run on them.
+func TestRepositoryConfigHasAllRules(t *testing.T) {
+	t.Parallel()
+
+	repoConfig, err := os.ReadFile(filepath.Join("..", "..", ".github", "dotgithub.yml"))
+	if err != nil {
+		t.Fatalf("cannot read the config of the repository: %s", err.Error())
+	}
+
+	//nolint:exhaustruct
+	repoCfg := &Config{}
+
+	err = repoCfg.readBytesAndValidate(repoConfig)
+	if err != nil {
+		t.Fatalf("invalid config of the repository: %s", err.Error())
+	}
+
+	//nolint:exhaustruct
+	defaultCfg := &Config{}
+
+	err = defaultCfg.ReadDefaultFile()
+	if err != nil {
+		t.Fatalf("cannot read the default config: %s", err.Error())
+	}
+
+	for groupName, group := range defaultCfg.RulesConfig {
+		for ruleName := range group {
+			if _, found := repoCfg.RulesConfig[groupName][ruleName]; !found {
+				t.Errorf("rule %s__%s is missing in .github/dotgithub.yml", groupName, ruleName)
+			}
+		}
 	}
 }
