@@ -248,6 +248,10 @@ func main() {
 					"FileTypeRequired": `"workflow"`,
 				},
 			},
+			//nolint:exhaustruct
+			"security__workflow_privileged_trigger_no_pr_code_run": {
+				N: "security.WorkflowPullRequestCodeRun",
+			},
 			"security__workflow_run_no_env_dump": {
 				N: "security.RunSecretLeaks",
 				F: map[string]string{

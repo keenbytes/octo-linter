@@ -25,10 +25,12 @@ rules:
     action_run_no_credentials_print: true
     workflow_run_no_untrusted_input_interpolation: true
     action_run_no_untrusted_input_interpolation: true
+    workflow_privileged_trigger_no_pr_code_run: true
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
       - workflow_secrets_inherit_allowed_for
+      - workflow_privileged_trigger_no_pr_code_run
       - workflow_run_no_env_dump
       # ... and the other workflow_run_no_* and action_run_no_* rules, including
       # workflow_run_no_untrusted_input_interpolation and action_run_no_untrusted_input_interpolation
@@ -46,6 +48,7 @@ rules:
 |workflow_run_no_unmasked_secret_output, action_run_no_unmasked_secret_output|Checks for values that GitHub does not mask, e.g. tokens obtained in the step, written to `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` without `::add-mask::`.|`bool`|
 |workflow_run_no_credentials_print, action_run_no_credentials_print|Checks for commands that print credentials, e.g. `aws ecr get-login-password` or `gh auth token`, when their output goes to the log instead of a variable or another command.|`bool`|
 |workflow_run_no_untrusted_input_interpolation, action_run_no_untrusted_input_interpolation|Checks for data that anyone can set, e.g. the title of a pull request or the body of a comment, put straight into a `run` script or into the `script` of `actions/github-script` with `${{ }}`, which allows injecting code. See [below](#untrusted-input-in-run).|`bool`|
+|workflow_privileged_trigger_no_pr_code_run|Checks for jobs in workflows triggered by `pull_request_target` or `issue_comment`, which have the repository's secrets and write permissions also for pull requests from forks, that check out the code of a pull request and then run it. See [below](#running-code-from-pull-requests).|`bool`|
 
 ### workflow_permissions_required
 
@@ -179,4 +182,44 @@ Limitations:
 * Untrusted data passed on, e.g. in an output of a step (`steps.*.outputs`) or an input of an action or a reusable
   workflow (`inputs.*`), is not followed.
 * `if` and `with` of other actions are not checked, as they are not run as code.
+
+### Running code from pull requests
+
+A workflow triggered by `pull_request` runs pull requests from forks without secrets and with a read-only
+`GITHUB_TOKEN`. A workflow triggered by `pull_request_target` or `issue_comment` runs the version from the base
+branch, with the secrets and, possibly, write permissions, for pull requests from forks too. It is safe as long as it
+does not run code from the pull request. If it checks out that code and runs it, e.g. with `npm install` (which runs
+the scripts from `package.json`), `make` or a local action, anyone can open a pull request with code that steals the
+secrets and the token, e.g. the one that `actions/checkout` stores in `.git/config`, or pushes to the repository.
+
+`workflow_privileged_trigger_no_pr_code_run` reports a job that:
+
+1. checks out the code of a pull request, i.e. uses `actions/checkout` with `ref` or `repository` referring to the
+   pull request (`github.event.pull_request.head.sha`, `head.ref`, `github.head_ref`, `refs/pull/...`,
+   `head.repo.full_name`, ...), or runs `gh pr checkout` or `git fetch`, `git checkout` etc. with such a reference,
+2. and then, in the same step or in a later one, runs a script with a command other than `cd`, `echo`, `printf`,
+   `ls`, `pwd`, `true`, `git` or `gh`, or uses a local action (`uses: ./...`).
+
+```yaml
+# reported
+on: pull_request_target
+jobs:
+  test:
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm install && npm test
+```
+
+To fix it, run the code in a workflow triggered by `pull_request`. If the results need secrets or write
+permissions, e.g. to comment on the pull request, upload them as an artifact and use them in a separate workflow
+triggered by `workflow_run`, which does not run the code.
+
+Limitations:
+
+* Code run by other actions after the checkout, e.g. a `Dockerfile` built by `docker/build-push-action`, is not
+  detected.
+* A checkout of a reference from an output of a step, e.g. `ref: ${{ steps.pr.outputs.sha }}`, is not detected.
+* Reusable workflows called from such workflows are not checked, as they do not know what calls them.
 
