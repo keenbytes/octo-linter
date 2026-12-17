@@ -72,7 +72,12 @@ rest will be shown as warnings.
 If config is not passed, then the default one is used.  It can be found in 
 [`internal/linter/dotgithub.yml`](internal/linter/dotgithub.yml).
 
-**Use `init` command to create a default `dotgithub.yml` configuration file in current directory.**
+**Use `init` command to create a default `dotgithub.yml` configuration file in current directory.** It lists all the
+rules, each with a short description and a link to its documentation.
+
+A rule runs only when it is in the configuration file, so rules added in a newer version of octo-linter do not run
+with a configuration file created before. After upgrading, compare your file with a new default one, e.g.
+`octo-linter init -d /tmp/dotgithub.yml`, and copy the new rules you want.
 
 ### Using docker image
 Note that the image has to be present.

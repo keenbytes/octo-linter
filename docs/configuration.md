@@ -48,7 +48,7 @@ rules:
     action_output_requires: ['description']
 
   referenced_variables_in_actions:
-    not_in_double_quote: true # Named-value variables should not be enclosed in double quotes
+    not_in_double_quotes: true # Named-value variables should not be enclosed in double quotes
 
   used_actions_in_action_steps: # Only local actions should be used
     source: local-only
@@ -68,6 +68,23 @@ rules:
 
 ### Warning instead of an error
 A non-compliant rule can be treated either as an error or a warning. If a rule is intended to trigger only a warning, it should be included in the `warning_only` list, as shown on above example under the `filenames` rule group.
+
+### Disabling a rule
+A rule runs only when it is in the configuration file. To disable it, remove it or set it to `false`, which works for
+any rule, whatever value it takes otherwise:
+
+````yaml
+rules:
+  filenames:
+    workflow_filename_extensions_allowed: false
+````
+
+A rule or an entry in `warning_only` with an unknown name, e.g. with a typo, is ignored with a warning in the log.
+
+### Upgrading
+Rules added in a newer version of octo-linter do not run until they are added to the configuration file. After
+upgrading, create a new default file with `octo-linter init -d /tmp/dotgithub.yml`, compare it with yours, and copy
+the new rules you want.
 
 ### Override external action
 When a GitHub action that is private is used, octo-linter will not be able to download it. In such cases, it is possible to override the action with a local copy.

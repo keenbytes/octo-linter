@@ -14,6 +14,15 @@ import (
 	"octo-linter/internal/linter/rule/usedactions"
 )
 
+// ruleNames contains the full names of all the rules, as 'group__rule'.
+//
+//nolint:gochecknoglobals
+var ruleNames = []string{
+  {{- range $configName, $structDetails := .Rules }}
+	"{{ $configName }}",
+  {{- end }}
+}
+
 //nolint:gocognit,gocyclo,funlen,maintidx
 func (cfg *Config) addRuleFromConfig(fullRuleName string, ruleConfig interface{}) error {
 	var ruleInstance rule.Rule

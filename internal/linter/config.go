@@ -5,9 +5,11 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 
 	"gopkg.in/yaml.v2"
 
@@ -107,6 +109,14 @@ func (cfg *Config) readBytesAndValidate(b []byte) error {
 				}
 
 				fullRuleName := fmt.Sprintf("%s__%s", ruleGroupName, warningEntry)
+				if !IsRuleName(fullRuleName) {
+					slog.Warn(
+						"unknown rule in 'warning_only' in config, ignoring it",
+						slog.String("group", ruleGroupName),
+						slog.String("rule", warningEntry),
+					)
+				}
+
 				warningOnly[fullRuleName] = struct{}{}
 			}
 		}
@@ -118,6 +128,21 @@ func (cfg *Config) readBytesAndValidate(b []byte) error {
 			}
 
 			fullRuleName := fmt.Sprintf("%s__%s", ruleGroupName, ruleName)
+
+			if !IsRuleName(fullRuleName) {
+				slog.Warn(
+					"unknown rule in config, ignoring it",
+					slog.String("group", ruleGroupName),
+					slog.String("rule", ruleName),
+				)
+
+				continue
+			}
+
+			// 'false' disables any rule, whatever kind of value it takes otherwise.
+			if isDisabled, isBool := ruleConfig.(bool); isBool && !isDisabled {
+				continue
+			}
 
 			_, isError := warningOnly[fullRuleName]
 			if isError {
@@ -158,4 +183,14 @@ func (cfg *Config) readBytesAndValidate(b []byte) error {
 	}
 
 	return nil
+}
+
+// IsRuleName returns whether the full name of a rule, as 'group__rule', is a name of an existing rule.
+func IsRuleName(fullRuleName string) bool {
+	return slices.Contains(ruleNames, fullRuleName)
+}
+
+// RuleNames returns the full names of all the rules, as 'group__rule'.
+func RuleNames() []string {
+	return slices.Clone(ruleNames)
 }
