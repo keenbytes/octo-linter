@@ -13,6 +13,9 @@ jobs:
       - shell: bash
         run: |
           echo '${{ vars.VARIABLE_NOT_IN_DOUBLE_QUOTE }}'
+      - shell: bash
+        run: |
+          go test -tags "${{ matrix.tags }}" ./...
       - uses: actions/setup-go@v5
         with: { go-version: "${{ vars.GO_VERSION }}" }
       - uses: actions/checkout@v4

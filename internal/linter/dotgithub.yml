@@ -81,7 +81,8 @@ rules:
   referenced_variables_in_actions:
     # References with one word only, e.g. ${{ something }} instead of ${{ inputs.something }}.
     not_one_word: true
-    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands.
+    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands. 'matrix'
+    # values are not reported, as they are set in the workflow itself.
     not_in_double_quotes: true
     warning_only:
       - not_one_word
@@ -91,7 +92,8 @@ rules:
   referenced_variables_in_workflows:
     # References with one word only, e.g. ${{ something }} instead of ${{ inputs.something }}.
     not_one_word: true
-    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands.
+    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands. 'matrix'
+    # values are not reported, as they are set in the workflow itself.
     not_in_double_quotes: true
     warning_only:
       - not_in_double_quotes

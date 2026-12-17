@@ -2,6 +2,7 @@ package refvars
 
 import (
 	"fmt"
+	"strings"
 
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter/glitch"
@@ -80,6 +81,11 @@ func (r NotInDoubleQuotes) Lint(
 
 	for _, script := range scripts {
 		for _, ref := range regexpReferenceInDoubleQuote.FindAllStringSubmatch(script.run, -1) {
+			// Values of a matrix are set by the author of the workflow, so they are not reported.
+			if strings.HasPrefix(ref[1], "matrix.") {
+				continue
+			}
+
 			chErrors <- glitch.Glitch{
 				Path:     path,
 				Name:     name,
