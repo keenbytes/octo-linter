@@ -11,6 +11,7 @@ import (
 const (
 	eventWorkflowCall     = "workflow_call"
 	eventWorkflowDispatch = "workflow_dispatch"
+	eventWorkflowRun      = "workflow_run"
 )
 
 var (
@@ -29,6 +30,7 @@ var (
 type On struct {
 	WorkflowCall     *Call     `yaml:"workflow_call"`
 	WorkflowDispatch *Dispatch `yaml:"workflow_dispatch"`
+	WorkflowRun      *Run      `yaml:"workflow_run"`
 
 	// Events contains the names of all the events that trigger the workflow, in the order
 	// they appear in the file.
@@ -104,6 +106,7 @@ func (o *On) unmarshalMap(unmarshal func(any) error) error {
 	var configs struct {
 		WorkflowCall     *Call     `yaml:"workflow_call"`
 		WorkflowDispatch *Dispatch `yaml:"workflow_dispatch"`
+		WorkflowRun      *Run      `yaml:"workflow_run"`
 	}
 
 	err = unmarshal(&configs)
@@ -113,6 +116,7 @@ func (o *On) unmarshalMap(unmarshal func(any) error) error {
 
 	o.WorkflowCall = configs.WorkflowCall
 	o.WorkflowDispatch = configs.WorkflowDispatch
+	o.WorkflowRun = configs.WorkflowRun
 	o.setEvents(names)
 
 	return nil
@@ -130,5 +134,9 @@ func (o *On) setEvents(names []string) {
 
 	if o.WorkflowDispatch == nil && o.HasEvent(eventWorkflowDispatch) {
 		o.WorkflowDispatch = &Dispatch{Inputs: nil}
+	}
+
+	if o.WorkflowRun == nil && o.HasEvent(eventWorkflowRun) {
+		o.WorkflowRun = &Run{Workflows: nil}
 	}
 }

@@ -1,0 +1,15 @@
+name: Security workflow_run code run after push
+on:
+  workflow_run:
+    workflows: ["Security workflow_run source on push", "Does not exist"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - run: make deploy

@@ -36,6 +36,8 @@ func TestWorkflowPullRequestCodeRun(t *testing.T) {
 				"repository, and step #1 checks out the code of the pull request, and step #2 runs it;",
 			"job 'gh-pr-checkout' runs on 'pull_request_target' with the secrets and write permissions of the " +
 				"repository, and step 'checkout-and-test' checks out the code of the pull request and runs it;",
+			"job 'git-env-ref' runs on 'pull_request_target' with the secrets and write permissions of the " +
+				"repository, and step 'fetch' checks out the code of the pull request, and step 'test' runs it;",
 			"job 'git-fetch-then-run' runs on 'pull_request_target' with the secrets and write permissions of the " +
 				"repository, and step 'fetch' checks out the code of the pull request, and step 'test' runs it;",
 		},

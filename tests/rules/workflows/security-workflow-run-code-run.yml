@@ -1,0 +1,63 @@
+name: Security workflow_run code run
+on:
+  workflow_run:
+    workflows: ["Security PR code run on pull_request"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  checkout-head-sha:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - id: install
+        run: npm install
+  checkout-fork-repository:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.workflow_run.head_repository.full_name }}
+          ref: ${{ github.event.workflow_run.head_branch }}
+      - id: build
+        uses: ./.github/actions/build
+  git-fetch-env:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: fetch-and-test
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch origin "$HEAD_SHA"
+          git checkout "${HEAD_SHA}"
+          make test
+  safe-default-checkout:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: make report
+  safe-checkout-without-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - run: git log -1
+  safe-artifact-data:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          name: report
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "$(cat pr-number.txt)" --body-file report.md

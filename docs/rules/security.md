@@ -26,11 +26,13 @@ rules:
     workflow_run_no_untrusted_input_interpolation: true
     action_run_no_untrusted_input_interpolation: true
     workflow_privileged_trigger_no_pr_code_run: true
+    workflow_on_workflow_run_no_pr_code_run: true
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
       - workflow_secrets_inherit_allowed_for
       - workflow_privileged_trigger_no_pr_code_run
+      - workflow_on_workflow_run_no_pr_code_run
       - workflow_run_no_env_dump
       # ... and the other workflow_run_no_* and action_run_no_* rules, including
       # workflow_run_no_untrusted_input_interpolation and action_run_no_untrusted_input_interpolation
@@ -49,6 +51,7 @@ rules:
 |workflow_run_no_credentials_print, action_run_no_credentials_print|Checks for commands that print credentials, e.g. `aws ecr get-login-password` or `gh auth token`, when their output goes to the log instead of a variable or another command.|`bool`|
 |workflow_run_no_untrusted_input_interpolation, action_run_no_untrusted_input_interpolation|Checks for data that anyone can set, e.g. the title of a pull request or the body of a comment, put straight into a `run` script or into the `script` of `actions/github-script` with `${{ }}`, which allows injecting code. See [below](#untrusted-input-in-run).|`bool`|
 |workflow_privileged_trigger_no_pr_code_run|Checks for jobs in workflows triggered by `pull_request_target` or `issue_comment`, which have the repository's secrets and write permissions also for pull requests from forks, that check out the code of a pull request and then run it. See [below](#running-code-from-pull-requests).|`bool`|
+|workflow_on_workflow_run_no_pr_code_run|Checks for jobs in workflows triggered by `workflow_run` after a workflow that runs for pull requests, which have the repository's secrets and write permissions, that check out the code of the triggering workflow run and then run it. See [below](#running-code-from-pull-requests-after-workflow_run).|`bool`|
 
 ### workflow_permissions_required
 
@@ -222,4 +225,41 @@ Limitations:
   detected.
 * A checkout of a reference from an output of a step, e.g. `ref: ${{ steps.pr.outputs.sha }}`, is not detected.
 * Reusable workflows called from such workflows are not checked, as they do not know what calls them.
+* A reference passed in the step's `env` is detected (e.g. `git fetch origin "$HEAD_REF"` with
+  `HEAD_REF: ${{ github.event.pull_request.head.ref }}`), but not one from the job's or the workflow's `env`.
+
+### Running code from pull requests after workflow_run
+
+A workflow triggered by `workflow_run` runs after another workflow, from the default branch, with the secrets and,
+possibly, write permissions. When the other workflow runs for pull requests (`pull_request` or
+`pull_request_target`), the triggering run can be for a pull request from a fork, and its code is as untrusted as in
+[the case above](#running-code-from-pull-requests).
+
+`workflow_on_workflow_run_no_pr_code_run` reports a job that checks out that code and then runs it, the same way as
+`workflow_privileged_trigger_no_pr_code_run` does. The code of the run is referred to with
+`github.event.workflow_run.head_sha`, `head_branch`, `head_commit.id` or `head_repository.full_name`, or with the
+references to pull requests listed above.
+
+```yaml
+# reported, when the 'Tests' workflow runs on pull_request
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+jobs:
+  coverage:
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - run: npm install && npm run coverage
+```
+
+The workflows in `workflow_run.workflows` are looked up by their `name`, or by their file name when they have no
+`name`. Nothing is reported when none of them runs for pull requests, e.g. when they run on `push` only, or when they
+are not found.
+
+Using the results of the workflow run as data, e.g. downloading an artifact with a report and posting it as a comment,
+is not reported: this is the safe way to give the results of tests of pull requests access to secrets. Running files
+from such an artifact is not detected yet.
 
