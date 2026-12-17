@@ -18,6 +18,8 @@ on:
         description: Another sample input
         required: false
         default: ""
+permissions:
+  contents: read
 jobs:
   job1:
     runs-on: ubuntu-22.04

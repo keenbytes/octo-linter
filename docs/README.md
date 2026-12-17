@@ -31,6 +31,7 @@ Please navigate to [Demo](demo.md) to see example usage.
 - [Used Actions](rules/used_actions.md)
 - [Dependencies](rules/dependencies.md)
 - [Workflow Runners](rules/workflow_runners.md)
+- [Security](rules/security.md)
 
 ### Development
 - [Adding a New Rule](add_rule.md)

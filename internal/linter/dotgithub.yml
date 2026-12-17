@@ -76,6 +76,13 @@ rules:
     warning_only:
       - not_latest
 
+  security:
+    workflow_permissions_required: workflow-or-job
+    workflow_secrets_inherit_allowed_for: []
+    warning_only:
+      - workflow_permissions_required
+      - workflow_secrets_inherit_allowed_for
+
 overrides:
   external_actions_outputs:
     aws-actions/amazon-ecr-login@v2:

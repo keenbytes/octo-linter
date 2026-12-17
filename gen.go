@@ -193,6 +193,14 @@ func main() {
 			"required_fields__workflow_requires_uses_or_runs_on_required": {
 				N: "required.WorkflowUsesOrRunsOn",
 			},
+			//nolint:exhaustruct
+			"security__workflow_permissions_required": {
+				N: "security.WorkflowPermissionsRequired",
+			},
+			//nolint:exhaustruct
+			"security__workflow_secrets_inherit_allowed_for": {
+				N: "security.WorkflowSecretsInheritAllowedFor",
+			},
 		},
 	}
 

@@ -3,6 +3,7 @@ package linter
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,6 +18,8 @@ import (
 
 //go:embed dotgithub.yml
 var defaultConfig []byte
+
+var errWarningOnlyNotStringArray = errors.New("'warning_only' should be a list of rule names")
 
 // RuleEntry pairs a rule with its configuration value.
 type RuleEntry struct {
@@ -86,13 +89,25 @@ func (cfg *Config) readBytesAndValidate(b []byte) error {
 
 		// Parse out rules that are only warnings. These are a list in "warning_only".
 		warningListInterface, keyExists := ruleGroup["warning_only"]
-		if keyExists {
-			warningList, castOk := warningListInterface.([]string)
-			if castOk {
-				for _, warningEntry := range warningList {
-					fullRuleName := fmt.Sprintf("%s__%s", ruleGroupName, warningEntry)
-					warningOnly[fullRuleName] = struct{}{}
+		if keyExists && warningListInterface != nil {
+			// YAML lists are decoded as []any, not []string.
+			warningList, castOk := warningListInterface.([]any)
+			if !castOk {
+				return fmt.Errorf("rule group %s: %w", ruleGroupName, errWarningOnlyNotStringArray)
+			}
+
+			for _, warningEntryInterface := range warningList {
+				warningEntry, ok := warningEntryInterface.(string)
+				if !ok {
+					return fmt.Errorf(
+						"rule group %s: %w",
+						ruleGroupName,
+						errWarningOnlyNotStringArray,
+					)
 				}
+
+				fullRuleName := fmt.Sprintf("%s__%s", ruleGroupName, warningEntry)
+				warningOnly[fullRuleName] = struct{}{}
 			}
 		}
 
