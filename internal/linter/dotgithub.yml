@@ -92,6 +92,8 @@ rules:
     action_run_no_secret_transform: true
     action_run_no_unmasked_secret_output: true
     action_run_no_credentials_print: true
+    workflow_run_no_untrusted_input_interpolation: true
+    action_run_no_untrusted_input_interpolation: true
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
@@ -108,6 +110,8 @@ rules:
       - action_run_no_secret_transform
       - action_run_no_unmasked_secret_output
       - action_run_no_credentials_print
+      - workflow_run_no_untrusted_input_interpolation
+      - action_run_no_untrusted_input_interpolation
 
 overrides:
   external_actions_outputs:

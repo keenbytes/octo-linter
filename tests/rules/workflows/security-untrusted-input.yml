@@ -1,0 +1,74 @@
+name: Security untrusted input
+on:
+  pull_request_target:
+  issue_comment:
+permissions:
+  contents: read
+jobs:
+  pull-request:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: title
+        run: echo "${{ github.event.pull_request.title }}"
+      - id: head-ref
+        run: git push origin "HEAD:${{ github.head_ref }}"
+      - id: head-ref-event
+        run: |
+          echo "Branch: ${{ github.event.pull_request.head.ref }}"
+          echo "Again: ${{ github.event.pull_request.head.ref }}"
+      - id: bracket-key
+        run: echo "${{ github.event['pull_request']['body'] }}"
+      - id: in-function
+        run: |
+          echo "${{ format('Title: {0}', github.event.pull_request.title) }}"
+      - id: default-value
+        run: echo "${{ github.event.pull_request.body || 'none' }}"
+      - id: whole-event
+        run: echo '${{ toJSON(github.event) }}' > event.json
+      - id: pwsh
+        shell: pwsh
+        run: Write-Output "${{ github.event.pull_request.title }}"
+      - id: github-script
+        uses: actions/github-script@v7
+        with:
+          script: |
+            console.log("${{ github.event.pull_request.title }}")
+  comments:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: comment
+        run: echo "${{ github.event.comment.body }}"
+      - id: issue
+        run: |
+          echo "${{ github.event.issue.title }}"
+          echo "${{ github.event.issue.body }}"
+      - id: commit-message
+        run: echo "${{ github.event.commits[0].message }} ${{ github.event.head_commit.author.email }}"
+  safe:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: env
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: echo "$TITLE $HEAD_REF"
+      - id: trusted-fields
+        run: |
+          echo "${{ github.event.pull_request.number }} ${{ github.event.number }}"
+          echo "${{ github.event.pull_request.head.sha }} ${{ github.repository }} ${{ github.ref_name }}"
+          echo "${{ github.event.pull_request.user.login }} ${{ github.event_name }}"
+      - id: string-literal
+        run: echo "${{ 'github.event.pull_request.title' }} ${{ steps.github.outputs.title }}"
+      - id: if-condition
+        if: contains(github.event.pull_request.title, 'skip')
+        run: echo "Skipped"
+      - id: other-action
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - id: github-script-env
+        uses: actions/github-script@v7
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        with:
+          script: console.log(process.env.TITLE)
