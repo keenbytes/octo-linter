@@ -98,6 +98,16 @@ jobs:
           HEAD_REF: main
         run: git fetch origin "$HEAD_REF" && git checkout FETCH_HEAD
       - run: make
+  artifact-env:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: download
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.pull_request.number }}
+          github-token: ${{ github.token }}
+      - id: set-env
+        run: echo "REF=$(cat ref.txt)" >> "$GITHUB_ENV"
   safe-label:
     runs-on: ubuntu-24.04
     permissions:

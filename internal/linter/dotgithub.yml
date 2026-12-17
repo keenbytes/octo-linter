@@ -96,6 +96,7 @@ rules:
     action_run_no_untrusted_input_interpolation: true
     workflow_privileged_trigger_no_pr_code_run: true
     workflow_on_workflow_run_no_pr_code_run: true
+    workflow_privileged_trigger_no_artifact_in_github_env: true
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
@@ -116,6 +117,7 @@ rules:
       - action_run_no_untrusted_input_interpolation
       - workflow_privileged_trigger_no_pr_code_run
       - workflow_on_workflow_run_no_pr_code_run
+      - workflow_privileged_trigger_no_artifact_in_github_env
 
 overrides:
   external_actions_outputs:

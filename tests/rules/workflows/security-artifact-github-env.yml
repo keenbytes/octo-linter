@@ -1,0 +1,95 @@
+name: Security artifact in GITHUB_ENV
+on:
+  workflow_run:
+    workflows: ["Security PR code run on pull_request"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  substitution:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: download
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          name: pr
+      - id: set-env
+        run: echo "PR_NUMBER=$(cat pr_number.txt)" >> "$GITHUB_ENV"
+  cat-direct:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: download
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          run_id: ${{ github.event.workflow_run.id }}
+      - id: set-env
+        run: cat vars.env >> $GITHUB_ENV
+  same-step-variable:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: download-and-set
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run download "$RUN_ID" --name pr
+          PR=$(cat pr/number)
+          echo "PR=$PR" >> "$GITHUB_ENV"
+  github-script-path:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: download
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner, repo: context.repo.repo, run_id: context.payload.workflow_run.id,
+            });
+            const download = await github.rest.actions.downloadArtifact({
+              owner: context.repo.owner, repo: context.repo.repo,
+              artifact_id: artifacts.data.artifacts[0].id, archive_format: 'zip',
+            });
+            require('fs').writeFileSync('artifact.zip', Buffer.from(download.data));
+      - run: unzip artifact.zip
+      - id: add-path
+        run: cat bin-dir.txt | tee -a "$GITHUB_PATH"
+  safe-validated:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - run: |
+          PR=$(cat pr_number.txt)
+          [[ "$PR" =~ ^[0-9]+$ ]] || exit 1
+          echo "PR=$PR" >> "$GITHUB_ENV"
+  safe-not-from-file:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - run: |
+          echo "CACHE_ID=$(date --utc '+%V')" >> "$GITHUB_ENV"
+          echo "PATH=$(go env GOPATH)/bin:$PATH" >> "$GITHUB_ENV"
+  safe-before-download:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "NODE_VERSION=$(cat .nvmrc)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - run: cat report.md
+  safe-same-run-artifact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+      - run: echo "VERSION=$(cat version.txt)" >> "$GITHUB_ENV"

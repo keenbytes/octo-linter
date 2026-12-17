@@ -249,6 +249,10 @@ func main() {
 				},
 			},
 			//nolint:exhaustruct
+			"security__workflow_privileged_trigger_no_artifact_in_github_env": {
+				N: "security.WorkflowArtifactInGithubEnv",
+			},
+			//nolint:exhaustruct
 			"security__workflow_on_workflow_run_no_pr_code_run": {
 				N: "security.WorkflowRunCodeRun",
 			},

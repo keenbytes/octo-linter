@@ -27,12 +27,14 @@ rules:
     action_run_no_untrusted_input_interpolation: true
     workflow_privileged_trigger_no_pr_code_run: true
     workflow_on_workflow_run_no_pr_code_run: true
+    workflow_privileged_trigger_no_artifact_in_github_env: true
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
       - workflow_secrets_inherit_allowed_for
       - workflow_privileged_trigger_no_pr_code_run
       - workflow_on_workflow_run_no_pr_code_run
+      - workflow_privileged_trigger_no_artifact_in_github_env
       - workflow_run_no_env_dump
       # ... and the other workflow_run_no_* and action_run_no_* rules, including
       # workflow_run_no_untrusted_input_interpolation and action_run_no_untrusted_input_interpolation
@@ -52,6 +54,7 @@ rules:
 |workflow_run_no_untrusted_input_interpolation, action_run_no_untrusted_input_interpolation|Checks for data that anyone can set, e.g. the title of a pull request or the body of a comment, put straight into a `run` script or into the `script` of `actions/github-script` with `${{ }}`, which allows injecting code. See [below](#untrusted-input-in-run).|`bool`|
 |workflow_privileged_trigger_no_pr_code_run|Checks for jobs in workflows triggered by `pull_request_target` or `issue_comment`, which have the repository's secrets and write permissions also for pull requests from forks, that check out the code of a pull request and then run it. See [below](#running-code-from-pull-requests).|`bool`|
 |workflow_on_workflow_run_no_pr_code_run|Checks for jobs in workflows triggered by `workflow_run` after a workflow that runs for pull requests, which have the repository's secrets and write permissions, that check out the code of the triggering workflow run and then run it. See [below](#running-code-from-pull-requests-after-workflow_run).|`bool`|
+|workflow_privileged_trigger_no_artifact_in_github_env|Checks for jobs in workflows triggered by `pull_request_target`, `issue_comment` or `workflow_run` after a workflow that runs for pull requests, that download an artifact and write data read from a file to `GITHUB_ENV` or `GITHUB_PATH`. See [below](#artifacts-in-github_env).|`bool`|
 
 ### workflow_permissions_required
 
@@ -270,4 +273,53 @@ are not found.
 Using the results of the workflow run as data, e.g. downloading an artifact with a report and posting it as a comment,
 is not reported: this is the safe way to give the results of tests of pull requests access to secrets. Running files
 from such an artifact is not detected yet.
+
+### Artifacts in GITHUB_ENV
+
+A workflow triggered by `workflow_run` often downloads an artifact made by a workflow that ran for a pull request, e.g.
+a file with the number of the pull request. Anyone can open a pull request from a fork and change what goes into the
+artifact. When data from it is written to `GITHUB_ENV`, a line break in the data starts a new variable:
+
+```
+1
+LD_PRELOAD=/tmp/evil.so
+```
+
+The variable is set for all the next steps of the job, which have the secrets, and `LD_PRELOAD`, `NODE_OPTIONS`,
+`BASH_ENV` and similar variables let it run any code in them. A line written to `GITHUB_PATH` can put the attacker's
+programs first in `PATH`.
+
+`workflow_privileged_trigger_no_artifact_in_github_env` reports a job in a workflow triggered by `pull_request_target`,
+`issue_comment` or `workflow_run` after a workflow that runs for pull requests, that:
+
+1. downloads an artifact of another workflow run, i.e. uses `actions/download-artifact` with `run-id`,
+   `dawidd6/action-download-artifact`, `actions/github-script` calling `downloadArtifact`, or runs `gh run download`,
+2. and then writes data read from a file to `GITHUB_ENV` or `GITHUB_PATH`: with a command such as `cat`, `jq` or `sed`
+   (`cat vars.env >> "$GITHUB_ENV"`), with a command substitution (`echo "PR=$(cat pr.txt)" >> "$GITHUB_ENV"`), or with
+   a variable set from a file earlier in the script.
+
+```yaml
+# reported
+- uses: actions/download-artifact@v4
+  with:
+    run-id: ${{ github.event.workflow_run.id }}
+    github-token: ${{ github.token }}
+- run: echo "PR_NUMBER=$(cat pr_number.txt)" >> "$GITHUB_ENV"
+
+# not reported: the value is checked first
+- run: |
+    PR_NUMBER=$(cat pr_number.txt)
+    [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || exit 1
+    echo "PR_NUMBER=$PR_NUMBER" >> "$GITHUB_ENV"
+```
+
+A variable checked with `=~` in the same script is not reported. Writes of other values, e.g.
+`echo "CACHE_ID=$(date +%V)" >> "$GITHUB_ENV"`, and writes before the artifact is downloaded are not reported.
+
+Limitations:
+
+* The linter does not know which files come from the artifact: a file from the repository read after the download,
+  e.g. `$(cat .nvmrc)`, is reported too. Read such files before downloading the artifact.
+* Other ways of checking the data, e.g. `case` or a separate script, are not recognised.
+* Artifacts used in `GITHUB_OUTPUT` and then in `${{ }}` are not followed.
 
