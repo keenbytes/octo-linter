@@ -14,12 +14,12 @@ import (
 	"octo-linter/internal/workflow"
 )
 
-// regexpPullRequestRef matches references to the code of a pull request: its refs, its head commit or branch,
+// pullRequestRefPattern matches references to the code of a pull request: its refs, its head commit or branch,
 // and the repository it comes from.
-var regexpPullRequestRef = regexp.MustCompile(
-	`(?i)(refs/pull/|(^|[:/+])pull/[^/\s]+/(head|merge)|head\.(sha|ref)\b|head_ref\b|merge_commit_sha\b|` +
-		`head\.repo\.(full_name|clone_url|ssh_url|git_url)\b)`,
-)
+const pullRequestRefPattern = `refs/pull/|(^|[:/+])pull/[^/\s]+/(head|merge)|head\.(sha|ref)\b|head_ref\b|` +
+	`merge_commit_sha\b|head\.repo\.(full_name|clone_url|ssh_url|git_url)\b`
+
+var regexpPullRequestRef = regexp.MustCompile(`(?i)(` + pullRequestRefPattern + `)`)
 
 // privilegedPullRequestEvents are the events that run a workflow from the base branch, with its secrets and
 // write permissions, for pull requests from forks too.
@@ -132,7 +132,7 @@ func (r WorkflowPullRequestCodeRun) Lint(
 			continue
 		}
 
-		message := pullRequestCodeRunMessage(job.Steps)
+		message := pullRequestCodeRunMessage(job.Steps, regexpPullRequestRef, "the pull request")
 		if message == "" {
 			continue
 		}
@@ -160,8 +160,8 @@ func (r WorkflowPullRequestCodeRun) Lint(
 }
 
 // pullRequestCodeRunMessage returns what the job does with the code of a pull request, or an empty string when
-// it does not check it out and run it.
-func pullRequestCodeRunMessage(steps []*step.Step) string {
+// it does not check it out and run it. refs matches references to the code, and source says where it comes from.
+func pullRequestCodeRunMessage(steps []*step.Step, refs *regexp.Regexp, source string) string {
 	checkoutLabel := ""
 
 	for index, stepInstance := range steps {
@@ -172,13 +172,13 @@ func pullRequestCodeRunMessage(steps []*step.Step) string {
 		label := stepLabel(stepInstance, index)
 
 		if checkoutLabel == "" {
-			checkedOut, runsAfter := checksOutPullRequest(stepInstance)
+			checkedOut, runsAfter := checksOutPullRequest(stepInstance, refs)
 			if !checkedOut {
 				continue
 			}
 
 			if runsAfter {
-				return label + " checks out the code of the pull request and runs it"
+				return label + " checks out the code of " + source + " and runs it"
 			}
 
 			checkoutLabel = label
@@ -188,8 +188,9 @@ func pullRequestCodeRunMessage(steps []*step.Step) string {
 
 		if runsCode(stepInstance) {
 			return fmt.Sprintf(
-				"%s checks out the code of the pull request, and %s runs it",
+				"%s checks out the code of %s, and %s runs it",
 				checkoutLabel,
+				source,
 				label,
 			)
 		}
@@ -200,22 +201,23 @@ func pullRequestCodeRunMessage(steps []*step.Step) string {
 
 // checksOutPullRequest returns whether the step checks out the code of a pull request and, for a script, whether
 // the script runs a command afterwards.
-func checksOutPullRequest(stepInstance *step.Step) (bool, bool) {
+func checksOutPullRequest(stepInstance *step.Step, refs *regexp.Regexp) (bool, bool) {
 	name, _, _ := strings.Cut(stepInstance.Uses, "@")
 	if strings.EqualFold(name, "actions/checkout") {
-		return regexpPullRequestRef.MatchString(stepInstance.With["ref"]) ||
-			regexpPullRequestRef.MatchString(stepInstance.With["repository"]), false
+		return refs.MatchString(stepInstance.With["ref"]) ||
+			refs.MatchString(stepInstance.With["repository"]), false
 	}
 
 	if stepInstance.Run == "" {
 		return false, false
 	}
 
+	refVars := refEnvVars(stepInstance.Env, refs)
 	checkedOut := false
 
 	for _, command := range scriptCommands(stepInstance.Run) {
 		if !checkedOut {
-			checkedOut = isPullRequestCheckoutCommand(command)
+			checkedOut = isPullRequestCheckoutCommand(command, refs, refVars)
 
 			continue
 		}
@@ -230,7 +232,11 @@ func checksOutPullRequest(stepInstance *step.Step) (bool, bool) {
 
 // isPullRequestCheckoutCommand returns whether a command gets the code of a pull request, e.g. 'gh pr checkout'
 // or 'git fetch origin pull/1/head'.
-func isPullRequestCheckoutCommand(command *shellCommand) bool {
+func isPullRequestCheckoutCommand(
+	command *shellCommand,
+	refs *regexp.Regexp,
+	refVars []string,
+) bool {
 	switch command.name {
 	case "gh":
 		return len(command.args) >= 2 && command.args[0] == "pr" && command.args[1] == "checkout"
@@ -243,7 +249,9 @@ func isPullRequestCheckoutCommand(command *shellCommand) bool {
 			return false
 		}
 
-		return slices.ContainsFunc(command.args[1:], regexpPullRequestRef.MatchString)
+		return slices.ContainsFunc(command.args[1:], func(arg string) bool {
+			return refs.MatchString(arg) || referencesVar(arg, refVars)
+		})
 	}
 
 	return false
@@ -281,4 +289,30 @@ func scriptCommands(script string) []*shellCommand {
 	}
 
 	return commands
+}
+
+// refEnvVars returns the names of the environment variables of a step set to a reference to the code of a pull
+// request, e.g. 'HEAD_SHA: ${{ github.event.pull_request.head.sha }}'.
+func refEnvVars(env map[string]string, refs *regexp.Regexp) []string {
+	names := []string{}
+
+	for name, value := range env {
+		if refs.MatchString(value) {
+			names = append(names, name)
+		}
+	}
+
+	return names
+}
+
+// referencesVar returns whether the text refers to any of the variables, as '$NAME' or '${NAME}'.
+func referencesVar(text string, names []string) bool {
+	for _, name := range names {
+		if regexp.MustCompile(`\$(\{` + regexp.QuoteMeta(name) + `\}|` + regexp.QuoteMeta(name) + `\b)`).
+			MatchString(text) {
+			return true
+		}
+	}
+
+	return false
 }

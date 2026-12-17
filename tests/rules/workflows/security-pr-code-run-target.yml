@@ -56,6 +56,16 @@ jobs:
         run: |
           echo "Testing"
           go test ./...
+  git-env-ref:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: fetch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: git fetch origin "$HEAD_REF" && git checkout FETCH_HEAD
+      - id: test
+        run: pytest
   safe-label:
     runs-on: ubuntu-24.04
     permissions:

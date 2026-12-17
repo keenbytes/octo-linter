@@ -17,6 +17,7 @@ func TestOnUnmarshal(t *testing.T) {
 		hasCall      bool
 		hasDispatch  bool
 		dispatchArgs int
+		workflows    []string
 	}{
 		"single event": {
 			yaml:   "on: push",
@@ -48,6 +49,11 @@ func TestOnUnmarshal(t *testing.T) {
 			hasCall:      true,
 			hasDispatch:  true,
 			dispatchArgs: 2,
+		},
+		"workflow_run": {
+			yaml:      "on:\n  workflow_run:\n    workflows: [Tests, Lint]\n    types: [completed]\n",
+			events:    []string{"workflow_run"},
+			workflows: []string{"Tests", "Lint"},
 		},
 		"empty map": {
 			yaml:   "on: {}",
@@ -97,6 +103,15 @@ func TestOnUnmarshal(t *testing.T) {
 					"workflow_dispatch inputs = %d, want %d",
 					len(parsed.On.WorkflowDispatch.Inputs),
 					test.dispatchArgs,
+				)
+			}
+
+			if test.workflows != nil &&
+				(parsed.On.WorkflowRun == nil || !slices.Equal(parsed.On.WorkflowRun.Workflows, test.workflows)) {
+				t.Errorf(
+					"workflow_run = %+v, want workflows %v",
+					parsed.On.WorkflowRun,
+					test.workflows,
 				)
 			}
 
