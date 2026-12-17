@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"go/format"
 	"log"
 	"os"
 	"path/filepath"
@@ -202,7 +203,7 @@ func main() {
 
 	fileRules, err := os.OpenFile(
 		filepath.Join(filepath.Clean(genPath), "internal", "linter", "generated_config_rules.go"),
-		os.O_RDWR|os.O_CREATE,
+		os.O_WRONLY|os.O_CREATE|os.O_TRUNC,
 		FileModeConfigRules,
 	)
 	if err != nil {
@@ -224,7 +225,12 @@ func main() {
 		panic("error executing template: " + err.Error())
 	}
 
-	_, err = fileRules.Write(buf.Bytes())
+	formatted, err := format.Source(buf.Bytes())
+	if err != nil {
+		panic("error formatting generated code: " + err.Error())
+	}
+
+	_, err = fileRules.Write(formatted)
 	if err != nil {
 		panic("error writing generated template: " + err.Error())
 	}

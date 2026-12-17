@@ -37,4 +37,4 @@ rules:
 
 overrides:
   external_actions_paths:
-    mikogs/read-from-local-path: /overrides/local-source
+    keenbytes/read-from-local-path: /overrides/local-source

@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
 	"octo-linter/internal/action"
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter"

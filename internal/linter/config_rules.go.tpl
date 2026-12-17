@@ -4,13 +4,13 @@ import (
 	"fmt"
 
 	"octo-linter/internal/linter/rule"
+	"octo-linter/internal/linter/rule/dependencies"
 	"octo-linter/internal/linter/rule/filenames"
 	"octo-linter/internal/linter/rule/naming"
-	"octo-linter/internal/linter/rule/required"
 	"octo-linter/internal/linter/rule/refvars"
-	"octo-linter/internal/linter/rule/usedactions"
-	"octo-linter/internal/linter/rule/dependencies"
+	"octo-linter/internal/linter/rule/required"
 	"octo-linter/internal/linter/rule/runners"
+	"octo-linter/internal/linter/rule/usedactions"
 )
 
 //nolint:gocognit,gocyclo,funlen,maintidx

@@ -78,7 +78,7 @@ Note that the image has to be present.
 Replace the path to the `.github` directory.
 
 ````
-git clone https://github.com/mikogs/octo-linter.git
+git clone https://github.com/keenbytes/octo-linter.git
 
 mkdir output
 
@@ -87,7 +87,7 @@ docker run --platform=linux/amd64 --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/output:/output \
-  ghcr.io/mikogs/octo-linter/octo-linter:v3.2.0 \
+  ghcr.io/keenbytes/octo-linter/octo-linter:v3.2.0 \
   lint -p /dot-github -l WARN -c /config/config.yml -o /output -u 10
 ````
 

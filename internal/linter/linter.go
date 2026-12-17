@@ -1,6 +1,7 @@
 package linter
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -40,11 +41,11 @@ type Linter struct {
 //nolint:gocognit,funlen
 func (l *Linter) Lint(dotGithub *dotgithub.DotGithub, output string, outputLimit int) (int, error) {
 	if l.Config == nil {
-		return HasErrors, fmt.Errorf("config is nil")
+		return HasErrors, errors.New("config is nil")
 	}
 
 	if dotGithub == nil {
-		return HasErrors, fmt.Errorf("dotgithub is nil")
+		return HasErrors, errors.New("dotgithub is nil")
 	}
 
 	summary := newSummary()

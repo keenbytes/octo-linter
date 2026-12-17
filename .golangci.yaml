@@ -45,4 +45,17 @@ formatters:
     - gofumpt
     - goimports
     - golines
+  settings:
+    gofumpt:
+      # Without this, gofumpt can treat "octo-linter/..." (no dot in the first
+      # path element) as a standard library import.
+      module-path: octo-linter
+    goimports:
+      local-prefixes:
+        - octo-linter
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
 

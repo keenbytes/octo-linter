@@ -9,6 +9,7 @@ import (
 	"regexp"
 
 	"gopkg.in/yaml.v2"
+
 	"octo-linter/internal/linter/rule"
 )
 
@@ -106,7 +107,6 @@ func (cfg *Config) readBytesAndValidate(b []byte) error {
 				cfg.WarningOnly[fullRuleName] = struct{}{}
 			}
 
-			//nolint:typecheck
 			err := cfg.addRuleFromConfig(fullRuleName, ruleConfig)
 			if err != nil {
 				return fmt.Errorf("rule %s has invalid config: %w", fullRuleName, err)

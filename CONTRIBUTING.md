@@ -19,7 +19,7 @@ To get your development environment ready:
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/mikogs/octo-linter.git
+   git clone https://github.com/keenbytes/octo-linter.git
    cd octo-linter
    ```
 
