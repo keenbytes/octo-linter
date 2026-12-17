@@ -5,7 +5,17 @@ on:
     types: [completed]
 permissions:
   contents: read
+env:
+  RUN_SHA: ${{ github.event.workflow_run.head_sha }}
 jobs:
+  workflow-env-ref:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: checkout-and-build
+        run: |
+          git checkout "$RUN_SHA"
+          make build
   checkout-head-sha:
     runs-on: ubuntu-24.04
     steps:

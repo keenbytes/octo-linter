@@ -37,6 +37,8 @@ func TestWorkflowRunCodeRun(t *testing.T) {
 				"step 'checkout' checks out the code of the workflow run, and step 'install' runs it;",
 			"job 'git-fetch-env' " + after +
 				"step 'fetch-and-test' checks out the code of the workflow run and runs it;",
+			"job 'workflow-env-ref' " + after +
+				"step 'checkout-and-build' checks out the code of the workflow run and runs it;",
 		},
 		"security-workflow-run-code-run-push.yml": {},
 		"security-pr-code-run-target.yml":         {},

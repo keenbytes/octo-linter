@@ -2,6 +2,7 @@ package security
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -16,8 +17,8 @@ import (
 
 // pullRequestRefPattern matches references to the code of a pull request: its refs, its head commit or branch,
 // and the repository it comes from.
-const pullRequestRefPattern = `refs/pull/|(^|[:/+])pull/[^/\s]+/(head|merge)|head\.(sha|ref)\b|head_ref\b|` +
-	`merge_commit_sha\b|head\.repo\.(full_name|clone_url|ssh_url|git_url)\b`
+const pullRequestRefPattern = `refs/pull/|(^|[\s:/+])pull/[^/\s]+/(head|merge)|head\.(sha|ref)\b|` +
+	`(github\.|github_)head_ref\b|merge_commit_sha\b|head\.repo\.(full_name|clone_url|ssh_url|git_url)\b`
 
 var regexpPullRequestRef = regexp.MustCompile(`(?i)(` + pullRequestRefPattern + `)`)
 
@@ -132,7 +133,12 @@ func (r WorkflowPullRequestCodeRun) Lint(
 			continue
 		}
 
-		message := pullRequestCodeRunMessage(job.Steps, regexpPullRequestRef, "the pull request")
+		message := pullRequestCodeRunMessage(
+			job.Steps,
+			[]map[string]string{workflowInstance.Env, job.Env},
+			regexpPullRequestRef,
+			"the pull request",
+		)
 		if message == "" {
 			continue
 		}
@@ -160,8 +166,14 @@ func (r WorkflowPullRequestCodeRun) Lint(
 }
 
 // pullRequestCodeRunMessage returns what the job does with the code of a pull request, or an empty string when
-// it does not check it out and run it. refs matches references to the code, and source says where it comes from.
-func pullRequestCodeRunMessage(steps []*step.Step, refs *regexp.Regexp, source string) string {
+// it does not check it out and run it. env is the 'env' of the workflow and the job, refs matches references to the
+// code, and source says where the code comes from.
+func pullRequestCodeRunMessage(
+	steps []*step.Step,
+	env []map[string]string,
+	refs *regexp.Regexp,
+	source string,
+) string {
 	checkoutLabel := ""
 
 	for index, stepInstance := range steps {
@@ -172,7 +184,7 @@ func pullRequestCodeRunMessage(steps []*step.Step, refs *regexp.Regexp, source s
 		label := stepLabel(stepInstance, index)
 
 		if checkoutLabel == "" {
-			checkedOut, runsAfter := checksOutPullRequest(stepInstance, refs)
+			checkedOut, runsAfter := checksOutPullRequest(stepInstance, env, refs)
 			if !checkedOut {
 				continue
 			}
@@ -200,19 +212,27 @@ func pullRequestCodeRunMessage(steps []*step.Step, refs *regexp.Regexp, source s
 }
 
 // checksOutPullRequest returns whether the step checks out the code of a pull request and, for a script, whether
-// the script runs a command afterwards.
-func checksOutPullRequest(stepInstance *step.Step, refs *regexp.Regexp) (bool, bool) {
+// the script runs a command afterwards. env is the 'env' of the workflow and the job.
+func checksOutPullRequest(
+	stepInstance *step.Step,
+	env []map[string]string,
+	refs *regexp.Regexp,
+) (bool, bool) {
+	refVars := refEnvVars(append(slices.Clone(env), stepInstance.Env), refs)
+
 	name, _, _ := strings.Cut(stepInstance.Uses, "@")
 	if strings.EqualFold(name, "actions/checkout") {
-		return refs.MatchString(stepInstance.With["ref"]) ||
-			refs.MatchString(stepInstance.With["repository"]), false
+		isRef := func(value string) bool {
+			return refs.MatchString(value) || referencesVar(value, refVars)
+		}
+
+		return isRef(stepInstance.With["ref"]) || isRef(stepInstance.With["repository"]), false
 	}
 
 	if stepInstance.Run == "" {
 		return false, false
 	}
 
-	refVars := refEnvVars(stepInstance.Env, refs)
 	checkedOut := false
 
 	for _, command := range scriptCommands(stepInstance.Run) {
@@ -291,12 +311,19 @@ func scriptCommands(script string) []*shellCommand {
 	return commands
 }
 
-// refEnvVars returns the names of the environment variables of a step set to a reference to the code of a pull
-// request, e.g. 'HEAD_SHA: ${{ github.event.pull_request.head.sha }}'.
-func refEnvVars(env map[string]string, refs *regexp.Regexp) []string {
+// refEnvVars returns the names of the environment variables set to a reference to the code of a pull request, e.g.
+// 'HEAD_SHA: ${{ github.event.pull_request.head.sha }}'. env is the 'env' of the workflow, the job and the step, in
+// this order: a variable set again later replaces the earlier value.
+func refEnvVars(env []map[string]string, refs *regexp.Regexp) []string {
+	values := map[string]string{}
+
+	for _, level := range env {
+		maps.Copy(values, level)
+	}
+
 	names := []string{}
 
-	for name, value := range env {
+	for name, value := range values {
 		if refs.MatchString(value) {
 			names = append(names, name)
 		}
@@ -305,10 +332,11 @@ func refEnvVars(env map[string]string, refs *regexp.Regexp) []string {
 	return names
 }
 
-// referencesVar returns whether the text refers to any of the variables, as '$NAME' or '${NAME}'.
+// referencesVar returns whether the text refers to any of the variables, as '$NAME', '${NAME}' or 'env.NAME'.
 func referencesVar(text string, names []string) bool {
 	for _, name := range names {
-		if regexp.MustCompile(`\$(\{` + regexp.QuoteMeta(name) + `\}|` + regexp.QuoteMeta(name) + `\b)`).
+		quoted := regexp.QuoteMeta(name)
+		if regexp.MustCompile(`\$(\{` + quoted + `\}|` + quoted + `\b)|\benv\.` + quoted + `\b`).
 			MatchString(text) {
 			return true
 		}

@@ -66,6 +66,38 @@ jobs:
         run: git fetch origin "$HEAD_REF" && git checkout FETCH_HEAD
       - id: test
         run: pytest
+  job-env-ref:
+    runs-on: ubuntu-24.04
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: fetch
+        run: git fetch origin "$HEAD_SHA" && git checkout FETCH_HEAD
+      - id: build
+        run: make
+  checkout-env-context:
+    runs-on: ubuntu-24.04
+    env:
+      PR_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PR_REF }}
+      - id: install
+        run: npm ci
+  safe-env-overridden:
+    runs-on: ubuntu-24.04
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: fetch-base
+        env:
+          HEAD_REF: main
+        run: git fetch origin "$HEAD_REF" && git checkout FETCH_HEAD
+      - run: make
   safe-label:
     runs-on: ubuntu-24.04
     permissions:

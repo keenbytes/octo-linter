@@ -232,8 +232,9 @@ Limitations:
   detected.
 * A checkout of a reference from an output of a step, e.g. `ref: ${{ steps.pr.outputs.sha }}`, is not detected.
 * Reusable workflows called from such workflows are not checked, as they do not know what calls them.
-* A reference passed in the step's `env` is detected (e.g. `git fetch origin "$HEAD_REF"` with
-  `HEAD_REF: ${{ github.event.pull_request.head.ref }}`), but not one from the job's or the workflow's `env`.
+* A reference passed in `env` of the step, the job or the workflow is detected, e.g. `git fetch origin "$HEAD_REF"` or
+  `ref: ${{ env.HEAD_REF }}` with `HEAD_REF: ${{ github.event.pull_request.head.ref }}`. A reference passed through
+  another variable, e.g. `PR_REF: ${{ env.HEAD_REF }}`, is not.
 
 ### Running code from pull requests after workflow_run
 

@@ -98,7 +98,12 @@ func (r WorkflowRunCodeRun) Lint(
 			continue
 		}
 
-		message := pullRequestCodeRunMessage(job.Steps, regexpWorkflowRunRef, "the workflow run")
+		message := pullRequestCodeRunMessage(
+			job.Steps,
+			[]map[string]string{workflowInstance.Env, job.Env},
+			regexpWorkflowRunRef,
+			"the workflow run",
+		)
 		if message == "" {
 			continue
 		}

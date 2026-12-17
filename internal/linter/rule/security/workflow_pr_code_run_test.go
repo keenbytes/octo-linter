@@ -1,6 +1,7 @@
 package security
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,6 +28,8 @@ func TestWorkflowPullRequestCodeRun(t *testing.T) {
 
 	tests := map[string][]string{
 		"security-pr-code-run-target.yml": {
+			"job 'checkout-env-context' runs on 'pull_request_target' with the secrets and write permissions of " +
+				"the repository, and step 'checkout' checks out the code of the pull request, and step 'install' runs it;",
 			"job 'checkout-head-ref-local-action' runs on 'pull_request_target' with the secrets and write " +
 				"permissions of the repository, and step 'Checkout fork' checks out the code of the pull request, " +
 				"and step 'Build' runs it;",
@@ -40,6 +43,8 @@ func TestWorkflowPullRequestCodeRun(t *testing.T) {
 				"repository, and step 'fetch' checks out the code of the pull request, and step 'test' runs it;",
 			"job 'git-fetch-then-run' runs on 'pull_request_target' with the secrets and write permissions of the " +
 				"repository, and step 'fetch' checks out the code of the pull request, and step 'test' runs it;",
+			"job 'job-env-ref' runs on 'pull_request_target' with the secrets and write permissions of the " +
+				"repository, and step 'fetch' checks out the code of the pull request, and step 'build' runs it;",
 		},
 		"security-pr-code-run-comment.yml": {
 			"job 'test-on-comment' runs on 'issue_comment' with the secrets and write permissions of the " +
@@ -121,4 +126,58 @@ func TestWorkflowPullRequestCodeRunDisabled(t *testing.T) {
 			)
 		}
 	})
+}
+
+func TestPullRequestRefPattern(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]bool{
+		"${{ github.event.pull_request.head.sha }}": true,
+		"${{ github.head_ref }}":                    true,
+		"$GITHUB_HEAD_REF":                          true,
+		"refs/pull/1/merge":                         true,
+		"origin pull/12/head:pr":                    true,
+		"$HEAD_REF":                                 false,
+		"${{ github.ref }}":                         false,
+		"${{ github.event.pull_request.base.sha }}": false,
+		"main": false,
+	}
+
+	for text, expected := range tests {
+		if got := regexpPullRequestRef.MatchString(text); got != expected {
+			t.Errorf("regexpPullRequestRef.MatchString(%q) = %v, want %v", text, got, expected)
+		}
+	}
+}
+
+func TestRefEnvVars(t *testing.T) {
+	t.Parallel()
+
+	env := []map[string]string{
+		{
+			"WORKFLOW_SHA": "${{ github.event.pull_request.head.sha }}",
+			"OVERRIDDEN":   "${{ github.head_ref }}",
+		},
+		{"JOB_REF": "${{ github.event.pull_request.head.ref }}"},
+		{"OVERRIDDEN": "main", "STEP": "x"},
+	}
+
+	names := refEnvVars(env, regexpPullRequestRef)
+	slices.Sort(names)
+
+	if !slices.Equal(names, []string{"JOB_REF", "WORKFLOW_SHA"}) {
+		t.Errorf("refEnvVars = %v, want [JOB_REF WORKFLOW_SHA]", names)
+	}
+
+	for text, expected := range map[string]bool{
+		`git fetch "$JOB_REF"`:    true,
+		`git fetch "${JOB_REF}"`:  true,
+		`${{ env.WORKFLOW_SHA }}`: true,
+		`git fetch "$JOB_REF_X"`:  false,
+		`git fetch "$OVERRIDDEN"`: false,
+	} {
+		if got := referencesVar(text, names); got != expected {
+			t.Errorf("referencesVar(%q) = %v, want %v", text, got, expected)
+		}
+	}
 }
