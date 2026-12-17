@@ -10,6 +10,7 @@ import (
 	"octo-linter/internal/linter/rule/refvars"
 	"octo-linter/internal/linter/rule/required"
 	"octo-linter/internal/linter/rule/runners"
+	"octo-linter/internal/linter/rule/security"
 	"octo-linter/internal/linter/rule/usedactions"
 )
 

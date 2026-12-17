@@ -27,6 +27,9 @@ type Workflow struct {
 	Env         map[string]string `yaml:"env"`
 	Jobs        map[string]*Job   `yaml:"jobs"`
 	On          *On               `yaml:"on"`
+	// Permissions is nil when the field is absent, a string for 'read-all' or 'write-all',
+	// and a map (possibly empty, for '{}') when scopes are listed.
+	Permissions any `yaml:"permissions"`
 }
 
 // Unmarshal parses YAML from a file in struct's Path or from struct's Raw field.

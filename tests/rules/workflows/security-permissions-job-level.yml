@@ -1,0 +1,19 @@
+name: security WorkflowPermissionsRequired job level
+description: Test for rule/security/WorkflowPermissionsRequired - permissions in every job, in all forms
+jobs:
+  job1:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v3
+  job2:
+    runs-on: ubuntu-22.04
+    permissions: {}
+    steps:
+      - uses: actions/checkout@v3
+  job3:
+    runs-on: ubuntu-22.04
+    permissions: read-all
+    steps:
+      - uses: actions/checkout@v3
