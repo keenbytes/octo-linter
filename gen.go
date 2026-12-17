@@ -32,6 +32,7 @@ const (
 	FileModeConfigRules = 0o600
 )
 
+//nolint:maintidx // the rule registry is a long literal
 func main() {
 	tplObj := struct {
 		Rules map[string]S
@@ -192,6 +193,90 @@ func main() {
 			//nolint:exhaustruct
 			"required_fields__workflow_requires_uses_or_runs_on_required": {
 				N: "required.WorkflowUsesOrRunsOn",
+			},
+			"security__action_run_no_env_dump": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckEnvDump`,
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__action_run_no_xtrace_with_secrets": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckXtrace`,
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__action_run_no_secrets_interpolation": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckInterpolation`,
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__action_run_no_secret_transform": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckTransform`,
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__action_run_no_unmasked_secret_output": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckUnmaskedOutput`,
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__action_run_no_credentials_print": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckCredentialsPrint`,
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__workflow_run_no_env_dump": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckEnvDump`,
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
+			"security__workflow_run_no_xtrace_with_secrets": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckXtrace`,
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
+			"security__workflow_run_no_secrets_interpolation": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckInterpolation`,
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
+			"security__workflow_run_no_secret_transform": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckTransform`,
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
+			"security__workflow_run_no_unmasked_secret_output": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckUnmaskedOutput`,
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
+			"security__workflow_run_no_credentials_print": {
+				N: "security.RunSecretLeaks",
+				F: map[string]string{
+					"Check":            `security.CheckCredentialsPrint`,
+					"FileTypeRequired": `"workflow"`,
+				},
 			},
 			//nolint:exhaustruct
 			"security__workflow_permissions_required": {

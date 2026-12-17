@@ -22,13 +22,14 @@ runs:
       env:
         VARIABLE_1: value
         VARIABLE_2: value
+        TOKEN1: ${{ secrets.TOKEN1 }}
       run: |
         echo 'A sample message, with env var: ${{ env.VARIABLE_1 }}'
         echo '${{ env.VARIABLE_2 }}'
         if [[ '${{ var.FEATURE1_ENABLED }}' == 'true' ]]; then
           echo "Feature1 is enabled"
         fi
-        if [[ '${{ secrets.TOKEN1 }}' != '' ]]; then
+        if [[ "$TOKEN1" != '' ]]; then
           echo "Token1 is not empty"
         fi
 

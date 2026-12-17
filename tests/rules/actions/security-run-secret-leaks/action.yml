@@ -1,0 +1,29 @@
+name: security RunSecretLeaks
+description: Test for rule/security/RunSecretLeaks
+inputs:
+  api-token:
+    description: API token
+    required: true
+  environment:
+    description: Environment
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Leaks
+      shell: bash
+      env:
+        API_TOKEN: ${{ inputs.api-token }}
+      run: |
+        set -x
+        env
+        echo "${{ inputs.api-token }}" | base64
+        TOKEN_B64=$(echo "$API_TOKEN" | base64)
+        echo "token=$TOKEN_B64" >> "$GITHUB_OUTPUT"
+        gh auth token
+    - name: No secrets
+      shell: bash
+      run: |
+        set -x
+        env
+        echo "${{ inputs.environment }}"

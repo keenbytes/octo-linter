@@ -29,7 +29,8 @@ type Workflow struct {
 	On          *On               `yaml:"on"`
 	// Permissions is nil when the field is absent, a string for 'read-all' or 'write-all',
 	// and a map (possibly empty, for '{}') when scopes are listed.
-	Permissions any `yaml:"permissions"`
+	Permissions any       `yaml:"permissions"`
+	Defaults    *Defaults `yaml:"defaults"`
 }
 
 // Unmarshal parses YAML from a file in struct's Path or from struct's Raw field.
