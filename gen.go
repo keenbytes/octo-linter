@@ -106,6 +106,10 @@ func main() {
 				N: "usedactions.ValidInputs",
 				F: map[string]string{"FileTypeRequired": `"action"`},
 			},
+			"used_actions_in_action_steps__must_be_pinned": {
+				N: "usedactions.MustBePinned",
+				F: map[string]string{"FileTypeRequired": `"action"`},
+			},
 			"used_actions_in_workflow_job_steps__source": {
 				N: "usedactions.Source",
 				F: map[string]string{"FileTypeRequired": `"workflow"`},
@@ -116,6 +120,10 @@ func main() {
 			},
 			"used_actions_in_workflow_job_steps__must_have_valid_inputs": {
 				N: "usedactions.ValidInputs",
+				F: map[string]string{"FileTypeRequired": `"workflow"`},
+			},
+			"used_actions_in_workflow_job_steps__must_be_pinned": {
+				N: "usedactions.MustBePinned",
 				F: map[string]string{"FileTypeRequired": `"workflow"`},
 			},
 			"naming_conventions__action_input_name_format": {

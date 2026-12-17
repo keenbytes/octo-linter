@@ -1,0 +1,34 @@
+name: Used actions pinned
+on: push
+permissions:
+  contents: read
+jobs:
+  steps:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: actions-tag
+        uses: actions/checkout@v4
+      - id: actions-branch
+        uses: actions/checkout@main
+      - id: third-party-tag
+        uses: golangci/golangci-lint-action@v6
+      - id: third-party-sha
+        uses: golangci/golangci-lint-action@8ade135a41bc03ea155e62e844d188df1ea18608
+      - id: third-party-branch
+        uses: dtolnay/rust-toolchain@stable
+      - id: github-subpath
+        uses: github/codeql-action/init@v3
+      - id: local
+        uses: ./.github/actions/valid-action
+        with:
+          required-input-1: "x"
+      - id: docker-latest
+        uses: docker://alpine
+      - id: docker-tag
+        uses: docker://alpine:3.20
+      - id: docker-digest
+        uses: docker://alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  reusable:
+    uses: some-org/workflows/.github/workflows/deploy.yml@v1
+  reusable-pinned:
+    uses: some-org/workflows/.github/workflows/deploy.yml@8ade135a41bc03ea155e62e844d188df1ea18608

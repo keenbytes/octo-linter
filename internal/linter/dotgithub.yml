@@ -54,13 +54,24 @@ rules:
     source: local-or-external
     must_exist: ['local', 'external']
     must_have_valid_inputs: true
+    must_be_pinned:
+      '*': sha
+      'actions/*': tag
+      'github/*': tag
     warning_only:
       - source
+      - must_be_pinned
   
   used_actions_in_workflow_job_steps:
     source: local-or-external
     must_exist: ['local', 'external']
     must_have_valid_inputs: true
+    must_be_pinned:
+      '*': sha
+      'actions/*': tag
+      'github/*': tag
+    warning_only:
+      - must_be_pinned
 
   dependencies:
     workflow_needs_field_must_contain_already_existing_jobs: true

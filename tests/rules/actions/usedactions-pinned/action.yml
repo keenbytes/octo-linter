@@ -1,0 +1,11 @@
+name: Used actions pinned
+description: Action using external actions with and without pinning
+runs:
+  using: composite
+  steps:
+    - name: Cache
+      uses: actions/cache@v4
+    - name: Setup
+      uses: some-org/setup@v1
+    - name: Setup pinned
+      uses: some-org/setup@8ade135a41bc03ea155e62e844d188df1ea18608
