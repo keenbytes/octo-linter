@@ -1,9 +1,13 @@
 name: refvars NotInDoubleQuotes
 runs:
   steps:
-    - shell: bash
+    - name: Double quotes
+      shell: bash
       run: |
         echo "${{ vars.VARIABLE_THAT_CAN_BE_EXECUTED }}"
     - shell: bash
       run: |
         echo '${{ vars.VARIABLE_NOT_IN_DOUBLE_QUOTE }}'
+    - uses: actions/checkout@v4
+      with:
+        ref: "${{ vars.REF }}"

@@ -2,11 +2,19 @@ name: refvars NotInDoubleQuotes
 description: Test for rule/refvars/NotInDoubleQuotes
 jobs:
   job1:
-    runs-on: ubuntu-latest
+    runs-on: "${{ vars.RUNNER }}"
+    env:
+      YAML_QUOTED: "${{ vars.YAML_QUOTED_ENV }}"
     steps:
-      - shell: bash
+      - id: double-quotes
+        shell: bash
         run: |
           echo "${{ vars.VARIABLE_THAT_CAN_BE_EXECUTED }}"
       - shell: bash
         run: |
           echo '${{ vars.VARIABLE_NOT_IN_DOUBLE_QUOTE }}'
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ vars.GO_VERSION }}" }
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ vars.REF }}"

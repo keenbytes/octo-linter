@@ -81,9 +81,8 @@ rules:
   referenced_variables_in_actions:
     # References with one word only, e.g. ${{ something }} instead of ${{ inputs.something }}.
     not_one_word: true
-    # References in double quotes, which expand some characters and can run sub-commands. Disabled by default, as it
-    # also reports double quotes of YAML values, e.g. 'with: { go-version: "${{ matrix.go }}" }'.
-    not_in_double_quotes: false
+    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands.
+    not_in_double_quotes: true
     warning_only:
       - not_one_word
       - not_in_double_quotes
@@ -92,9 +91,8 @@ rules:
   referenced_variables_in_workflows:
     # References with one word only, e.g. ${{ something }} instead of ${{ inputs.something }}.
     not_one_word: true
-    # References in double quotes, which expand some characters and can run sub-commands. Disabled by default, as it
-    # also reports double quotes of YAML values, e.g. 'with: { go-version: "${{ matrix.go }}" }'.
-    not_in_double_quotes: false
+    # References in double quotes in 'run' scripts, which expand some characters and can run sub-commands.
+    not_in_double_quotes: true
     warning_only:
       - not_in_double_quotes
 

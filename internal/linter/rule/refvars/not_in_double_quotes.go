@@ -1,11 +1,11 @@
 package refvars
 
 import (
-	"octo-linter/internal/action"
+	"fmt"
+
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
-	"octo-linter/internal/workflow"
 )
 
 // NotInDoubleQuotes scans for all variable references enclosed in double quotes. It is safer to use single quotes, as
@@ -73,38 +73,22 @@ func (r NotInDoubleQuotes) Lint(
 
 	compliant := true
 
-	if file.GetType() == rule.DotGithubFileTypeAction {
-		actionInstance, ok := file.(*action.Action)
-		if !ok {
-			return false, errFileInvalidType
-		}
-
-		foundNotCompliant := processActionForRegexp(
-			r.ConfigName(rule.DotGithubFileTypeAction),
-			actionInstance,
-			regexpReferenceInDoubleQuote,
-			chErrors,
-			"in double quotes",
-		)
-		if foundNotCompliant {
-			compliant = false
-		}
+	scripts, path, name, err := runScripts(file)
+	if err != nil {
+		return false, err
 	}
 
-	if file.GetType() == rule.DotGithubFileTypeWorkflow {
-		workflowInstance, ok := file.(*workflow.Workflow)
-		if !ok {
-			return false, errFileInvalidType
-		}
+	for _, script := range scripts {
+		for _, ref := range regexpReferenceInDoubleQuote.FindAllStringSubmatch(script.run, -1) {
+			chErrors <- glitch.Glitch{
+				Path:     path,
+				Name:     name,
+				Type:     file.GetType(),
+				ErrText:  fmt.Sprintf("%s: calls a variable '%s' that is in double quotes", script.label, ref[1]),
+				RuleName: r.ConfigName(file.GetType()),
+				IsError:  false,
+			}
 
-		foundNotCompliant := processWorkflowForRegexp(
-			r.ConfigName(rule.DotGithubFileTypeWorkflow),
-			workflowInstance,
-			regexpReferenceInDoubleQuote,
-			chErrors,
-			"in double quotes",
-		)
-		if foundNotCompliant {
 			compliant = false
 		}
 	}

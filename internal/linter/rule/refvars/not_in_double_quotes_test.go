@@ -52,8 +52,19 @@ func TestNotInDoubleQuotesNotCompliant(t *testing.T) {
 				t.Errorf("NotInDoubleQuotes.Lint failed with an error: %s", err.Error())
 			}
 
-			if len(ruleErrors) == 0 {
-				t.Errorf("NotInDoubleQuotes.Lint should send an error over the channel")
+			expected := "job 'job1', step 'double-quotes': calls a variable 'vars.VARIABLE_THAT_CAN_BE_EXECUTED'"
+			if fileTypeRequired == "action" {
+				expected = "step 'Double quotes': calls a variable 'vars.VARIABLE_THAT_CAN_BE_EXECUTED'"
+			}
+
+			// Only the script is reported, not the double quotes of YAML values in 'runs-on', 'env' and 'with'.
+			if len(ruleErrors) != 1 || !strings.Contains(ruleErrors[0], expected) {
+				t.Errorf(
+					"NotInDoubleQuotes.Lint on %s should send one error containing %q, sent: %s",
+					fileTypeRequired,
+					expected,
+					strings.Join(ruleErrors, "|"),
+				)
 			}
 		}
 
