@@ -1,0 +1,17 @@
+name: Security untrusted input
+description: Action with untrusted data put straight into scripts
+runs:
+  using: composite
+  steps:
+    - name: Unsafe
+      shell: bash
+      run: echo "${{ github.event.pull_request.title }}"
+    - name: Script
+      uses: actions/github-script@v7
+      with:
+        script: core.info("${{ github.event.comment.body }}")
+    - name: Safe
+      shell: bash
+      env:
+        TITLE: ${{ github.event.pull_request.title }}
+      run: echo "$TITLE ${{ github.event.pull_request.number }}"

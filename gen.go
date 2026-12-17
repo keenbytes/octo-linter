@@ -236,6 +236,18 @@ func main() {
 					"FileTypeRequired": `"action"`,
 				},
 			},
+			"security__action_run_no_untrusted_input_interpolation": {
+				N: "security.UntrustedInputInterpolation",
+				F: map[string]string{
+					"FileTypeRequired": `"action"`,
+				},
+			},
+			"security__workflow_run_no_untrusted_input_interpolation": {
+				N: "security.UntrustedInputInterpolation",
+				F: map[string]string{
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
 			"security__workflow_run_no_env_dump": {
 				N: "security.RunSecretLeaks",
 				F: map[string]string{
