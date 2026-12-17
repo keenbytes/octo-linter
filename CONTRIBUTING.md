@@ -32,8 +32,7 @@ To get your development environment ready:
 3. Run generator:
 
    ```bash
-   cd cmd/octo-linter
-   go generate
+   go generate ./...
    ```
 
 ## Repository Layout
@@ -57,8 +56,8 @@ octo-linter/
 To build the executable:
 
 ```bash
+go generate ./...
 cd cmd/octo-linter
-go generate
 go build .
 ```
 

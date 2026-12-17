@@ -3,12 +3,23 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
 	"go/format"
 	"log"
 	"os"
-	"path/filepath"
 	"text/template"
 )
+
+// configRulesTemplate is the template of the rule registry. It is embedded so
+// that the generator never reads a path built from runtime input.
+//
+//go:embed internal/linter/config_rules.go.tpl
+var configRulesTemplate string
+
+// generatedConfigRulesFile is the output file. The generator is run by a
+// generate directive in internal/linter, and go generate always runs it from
+// that package's directory, so a path relative to it is enough.
+const generatedConfigRulesFile = "generated_config_rules.go"
 
 // S represents a struct that is about to be generated.
 type S struct {
@@ -22,15 +33,6 @@ const (
 )
 
 func main() {
-	genPath, err := os.Getwd()
-	if err != nil {
-		panic(err)
-	}
-
-	if len(os.Args) > 1 && os.Args[1] == "../../" {
-		genPath = filepath.Join(genPath, os.Args[1])
-	}
-
 	tplObj := struct {
 		Rules map[string]S
 	}{
@@ -194,33 +196,10 @@ func main() {
 		},
 	}
 
-	tpl, err := os.ReadFile(
-		filepath.Join(filepath.Clean(genPath), "internal", "linter", "config_rules.go.tpl"),
-	)
-	if err != nil {
-		panic("error opening template file: " + err.Error())
-	}
-
-	fileRules, err := os.OpenFile(
-		filepath.Join(filepath.Clean(genPath), "internal", "linter", "generated_config_rules.go"),
-		os.O_WRONLY|os.O_CREATE|os.O_TRUNC,
-		FileModeConfigRules,
-	)
-	if err != nil {
-		panic("error opening file to write to: " + err.Error())
-	}
-
-	defer func() {
-		err := fileRules.Close()
-		if err != nil {
-			log.Printf("error closing file that was written: %s", err.Error())
-		}
-	}()
-
 	buf := &bytes.Buffer{}
-	t := template.Must(template.New("gend_tpl").Parse(string(tpl)))
+	t := template.Must(template.New("gend_tpl").Parse(configRulesTemplate))
 
-	err = t.Execute(buf, &tplObj)
+	err := t.Execute(buf, &tplObj)
 	if err != nil {
 		panic("error executing template: " + err.Error())
 	}
@@ -230,13 +209,10 @@ func main() {
 		panic("error formatting generated code: " + err.Error())
 	}
 
-	_, err = fileRules.Write(formatted)
+	err = os.WriteFile(generatedConfigRulesFile, formatted, FileModeConfigRules)
 	if err != nil {
-		panic("error writing generated template: " + err.Error())
+		panic("error writing generated file: " + err.Error())
 	}
 
-	log.Printf(
-		"Generated %s",
-		filepath.Join(genPath, "internal", "linter", "generated_config_rules.go"),
-	)
+	log.Print("Generated " + generatedConfigRulesFile)
 }

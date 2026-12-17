@@ -21,8 +21,6 @@ import (
 	"octo-linter/internal/workflow"
 )
 
-//go:generate go run ../../gen.go ../../
-
 const configFileName = "dotgithub.yml"
 
 // exit codes.

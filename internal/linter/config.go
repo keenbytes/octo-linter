@@ -13,6 +13,8 @@ import (
 	"octo-linter/internal/linter/rule"
 )
 
+//go:generate go run ../../gen.go
+
 //go:embed dotgithub.yml
 var defaultConfig []byte
 

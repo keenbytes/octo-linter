@@ -4,8 +4,8 @@
 Run the following commands to compile the binary.
 
 ````
+go generate ./...
 cd cmd/octo-linter
-go generate
 go build -o octo-linter
 ````
 
