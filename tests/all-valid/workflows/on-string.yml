@@ -1,0 +1,11 @@
+name: On string
+on: push
+permissions:
+  contents: read
+jobs:
+  main:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Triggered by $EVENT_NAME"
+        env:
+          EVENT_NAME: ${{ github.event_name }}
