@@ -58,11 +58,8 @@ jobs:
             exit 1
           fi
 
-          found_errs_in_valid=$(cmd/octo-linter/octo-linter lint -p ../../tests/rules 2>&1 | grep "'valid-workflow\|'valid-action" | wc -l)
-          if [[ $found_errs_in_valid != 0 ]]; then
-            echo "!!! octo-linter should not find errors on valid workflows"
-            exit 1
-          fi
+          # Valid fixtures in tests/rules are checked with all the rules of the default configuration by
+          # the tests in internal/linter/rule/validfixtures.
 
           cmd/octo-linter/octo-linter lint -p tests/all-valid
           if [[ $? != 0 ]]; then
