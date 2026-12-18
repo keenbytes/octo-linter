@@ -47,7 +47,7 @@ func (r WorkflowReferencedVariableExistsInFile) Lint(
 		return false, errValueNotBool
 	}
 
-	if file.GetType() != rule.DotGithubFileTypeWorkflow || confValue {
+	if file.GetType() != rule.DotGithubFileTypeWorkflow || !confValue {
 		return true, nil
 	}
 

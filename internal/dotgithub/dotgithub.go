@@ -27,6 +27,10 @@ type DotGithub struct {
 	Secrets         map[string]bool
 }
 
+// builtInSecret is the secret that GitHub gives to every workflow run, so it is never in the list of secrets of a
+// repository.
+const builtInSecret = "GITHUB_TOKEN"
+
 const (
 	// NumExternalActionPathParts defines the number of segments in a 'uses' path split by '/'.
 	NumExternalActionPathParts = 3
@@ -117,7 +121,7 @@ func (d *DotGithub) ReadVars(path string) error {
 
 	lines := strings.FieldsSeq(string(b))
 	for variable := range lines {
-		d.Vars[variable] = true
+		d.Vars[strings.ToUpper(variable)] = true
 	}
 
 	return nil
@@ -143,7 +147,7 @@ func (d *DotGithub) ReadSecrets(path string) error {
 
 	lines := strings.FieldsSeq(string(b))
 	for secret := range lines {
-		d.Secrets[secret] = true
+		d.Secrets[strings.ToUpper(secret)] = true
 	}
 
 	return nil
@@ -246,15 +250,22 @@ func (d *DotGithub) DownloadExternalAction(
 	return nil
 }
 
-// IsVarExist checks whether the variable has been loaded from the variables file.
+// IsVarExist checks whether the variable has been loaded from the variables file. Names are compared ignoring
+// case, as GitHub does.
 func (d *DotGithub) IsVarExist(name string) bool {
-	_, ok := d.Vars[name]
+	_, ok := d.Vars[strings.ToUpper(name)]
 
 	return ok
 }
 
-// IsSecretExist checks whether the secret has been loaded from the secrets file.
+// IsSecretExist checks whether the secret has been loaded from the secrets file, or is GITHUB_TOKEN, which GitHub
+// gives to every workflow run. Names are compared ignoring case, as GitHub does.
 func (d *DotGithub) IsSecretExist(name string) bool {
+	name = strings.ToUpper(name)
+	if name == builtInSecret {
+		return true
+	}
+
 	_, ok := d.Secrets[name]
 
 	return ok

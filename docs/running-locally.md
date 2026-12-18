@@ -28,7 +28,8 @@ directory, where each action is in its own sub-directory and its filename is eit
 Additionally, all the variable names (meaning `${{ vars.NAME }}`) as well as secrets (`${{ secrets.NAME }}`)
 in the workflow can be checked against a list of possible names.  Use `-z` and `-s` arguments with paths
 to files containing a list of possible variable or secret names, with names being separated by new line or
-space.  Check [Demo](demo.md) for a sample usage.
+space.  The lists can be made with the GitHub CLI, see
+[Checking that variables and secrets exist](rules/dependencies.md#checking-that-variables-and-secrets-exist).  Check [Demo](demo.md) for a sample usage.
 
 ## Download
 If not compiled, binary can be download from [repository releases](https://github.com/keenbytes/octo-linter/releases).

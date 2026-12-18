@@ -153,7 +153,8 @@ rules:
     action_referenced_input_must_exists: true
     # Step outputs referenced in actions are set by earlier steps.
     action_referenced_step_output_must_exist: true
-    # Variables and secrets referenced in workflows exist in the files given with the -l and -s flags.
+    # Variables and secrets referenced in workflows exist in the files given with the -z and -s flags.
+    # GITHUB_TOKEN is always allowed.
     workflow_referenced_variable_must_exists_in_attached_file: true
     # Inputs referenced in workflows are defined.
     workflow_referenced_input_must_exists: true
