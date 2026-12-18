@@ -2,48 +2,105 @@
 
 ![octo-linter](octo-linter.png "octo-linter")
 
-A tool that validates GitHub Actions workflow and action YAML files. It checks for syntax errors, such as
-invalid inputs and outputs, and lints for missing descriptions, invalid rules, and other best practice
-violations, ensuring your workflows are error-free and adhere to GitHub Actions standards.
+[![Test build](https://github.com/keenbytes/octo-linter/actions/workflows/test.yml/badge.svg)](https://github.com/keenbytes/octo-linter/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/keenbytes/octo-linter)](https://github.com/keenbytes/octo-linter/releases)
+[![License](https://img.shields.io/github/license/keenbytes/octo-linter)](LICENSE)
 
-This application is a refactored and enhanced software that I
-have created few years ago.  In the new version, rules can be configured, checks are executed in parallel,
-and log level command line argument has been introduced.  Also, each rule's source code is now extracted
-to a separate file for better maintenance.
+A linter for GitHub Actions workflows and actions, made for keeping many of them consistent and safe. It checks:
+
+- **conventions of your organization**: names of files, jobs, inputs and variables, required fields such as
+  descriptions, and allowed owners of actions,
+- **references between files**, which GitHub does not check: inputs and step outputs that do not exist, `needs`
+  with missing jobs, external actions that do not exist or are called with unknown inputs, and variables and
+  secrets missing in the repository,
+- **security issues**: code injection with `${{ }}`, pull request code run with secrets on `pull_request_target`
+  and `workflow_run`, missing or too broad `permissions`, secrets leaking to logs, and actions not pinned to
+  a commit, or pinned to a commit from a fork.
+
+Every rule can be turned off or made a warning, and findings are shown on the lines of the files in pull requests.
+
+## Why
+
+GitHub Actions fails quietly in many cases: a reference to an input, a step output or a secret that does not
+exist becomes an empty string, so a typo shows up only when a job fails, or never. octo-linter was written
+during the refactoring of GitHub Actions code spread across many repositories in two companies, to automate
+the checks that would otherwise fall to reviewers.
 
 ## Quick start
 
 Add this step to a workflow, after `actions/checkout`:
 
 ```yaml
-- uses: keenbytes/octo-linter@v3.10.1
+- uses: keenbytes/octo-linter@v3.10.2
 ```
 
-It lints `.github` and shows the findings as annotations on the lines of the files in the pull request. See
-[GitHub Actions Workflow](docs/github-actions-workflow.md) for the inputs, and a full workflow.
+It lints `.github` with `.github/dotgithub.yml` as the config, or with the built-in one, and shows the findings
+as annotations on the lines in the pull request. See [GitHub Actions Workflow](docs/github-actions-workflow.md)
+for the inputs and a full workflow.
+
+## Example
+
+For this workflow:
+
+```yaml
+name: PR checks
+
+on:
+  pull_request_target:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npm ci && npm test
+      - run: echo "Testing ${{ github.event.pull_request.title }}"
+      - uses: some-org/setup-tool@v1
+```
+
+octo-linter reports, among others:
+
+```
+level=ERROR msg="job 'test' has non-existing job 'build' in 'needs' field" path=.github/workflows/pr.yml line=9 rule=dependencies__workflow_needs_field_must_contain_already_existing_jobs
+level=ERROR msg="job 'test' runs on 'pull_request_target' with the secrets and write permissions of the repository, and step #1 checks out the code of the pull request, and step #2 runs it; anyone can open a pull request with code that steals them, so run the code in a workflow triggered by 'pull_request' instead" path=.github/workflows/pr.yml line=11 rule=security__workflow_privileged_trigger_no_pr_code_run
+level=ERROR msg="job 'test', step #3: '${{ github.event.pull_request.title }}' puts data that anyone can set straight into the script, which allows injecting code; pass it in 'env' and use the variable instead" path=.github/workflows/pr.yml line=15 rule=security__workflow_run_no_untrusted_input_interpolation
+level=ERROR msg="job 'test', step 4 calls non-existing external action 'some-org/setup-tool@v1'" path=.github/workflows/pr.yml line=16 rule=used_actions_in_workflow_job_steps__must_exist
+level=WARN msg="job 'test' should have 'permissions' defined, or the workflow should have them at the top level" path=.github/workflows/pr.yml line=7 rule=security__workflow_permissions_required
+level=WARN msg="job 'test' should not use 'latest' in 'runs-on' field" path=.github/workflows/pr.yml line=8 rule=workflow_runners__not_latest
+```
+
+With `-a` the same findings are also printed as GitHub Actions annotations, which GitHub shows on the lines of
+the files, and with `-o` as a Markdown summary:
+
+```
+::error file=.github/workflows/pr.yml,line=9,title=octo-linter%3A dependencies__workflow_needs_field_must_contain_already_existing_jobs::job 'test' has non-existing job 'build' in 'needs' field
+```
+
+## Rules
+
+|Group|What it checks|
+|-----|--------------|
+|[Filenames](docs/rules/filenames.md)|Format and extensions of the names of workflow files and action directories.|
+|[Naming Conventions](docs/rules/naming_conventions.md)|Format of the names of jobs, inputs, outputs, `env` and referenced variables, e.g. `dash-case` or `ALL_CAPS`.|
+|[Required Fields](docs/rules/required_fields.md)|Fields that must be set, e.g. `name` and `description` of actions, inputs and outputs.|
+|[Referenced Variables](docs/rules/referenced_variables.md)|How `${{ }}` is used in scripts, e.g. not in double quotes.|
+|[Used Actions](docs/rules/used_actions.md)|Local and external actions: they exist, get valid inputs, are pinned to a commit SHA, come from allowed owners, and are not pinned to a commit from a fork.|
+|[Dependencies](docs/rules/dependencies.md)|References that GitHub turns into empty strings: inputs, step outputs, `needs`, and variables and secrets missing in the repository.|
+|[Workflow Runners](docs/rules/workflow_runners.md)|`runs-on` with `latest`, and jobs without `timeout-minutes`.|
+|[Security](docs/rules/security.md)|Code injection, pull request code run with secrets, `permissions`, `secrets: inherit`, secrets in logs, self-hosted runners on public triggers.|
+
+Run `octo-linter init` to get a config file with all the rules, each with a short description.
 
 ## Documentation
 
-Complete documentation can be found in the `docs` directory.
-
-### Getting Started
 - [Configuration](docs/configuration.md)
 - [Building](docs/building.md)
 - [Running locally](docs/running-locally.md)
 - [GitHub Actions Workflow](docs/github-actions-workflow.md)
 - [Demo](docs/demo.md)
-
-### Rules
-- [Filenames](docs/rules/filenames.md)
-- [Naming Conventions](docs/rules/naming_conventions.md)
-- [Required Fields](docs/rules/required_fields.md)
-- [Referenced Variables](docs/rules/referenced_variables.md)
-- [Used Actions](docs/rules/used_actions.md)
-- [Dependencies](docs/rules/dependencies.md)
-- [Workflow Runners](docs/rules/workflow_runners.md)
-- [Security](docs/rules/security.md)
-
-### Development
 - [Adding a New Rule](docs/add_rule.md)
 
 ## Running
@@ -107,7 +164,7 @@ docker run --platform=linux/amd64 --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/output:/output \
-  ghcr.io/keenbytes/octo-linter/octo-linter:v3.10.1 \
+  ghcr.io/keenbytes/octo-linter/octo-linter:v3.10.2 \
   lint -p /dot-github -l WARN -c /config/config.yml -o /output -u 10
 ````
 
