@@ -4,6 +4,9 @@ jobs:
   main:
     steps:
       - uses: ./.github/actions/validAction
+      # Actions in other directories of the repository, e.g. in its root.
+      - uses: ./
+      - uses: ./tools/my-action
       - uses: invalid-action-name
       - uses: org/repo@v3
       - uses: org/repo/action@v4

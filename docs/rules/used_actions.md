@@ -47,6 +47,10 @@ Below is the list of possible values for the allowed action source:
 * `local`
 * `external`
 
+A local action is any path in the repository starting with `./`, e.g. `./.github/actions/setup`, or `./` for the
+action in the root of the repository. Only the actions in `.github/actions` can be checked by other rules, e.g.
+`must_exist`, as octo-linter reads only the `.github` directory.
+
 ### must_be_pinned
 
 A tag or a branch of an action can be moved to other code by whoever controls the repository of the action, e.g.

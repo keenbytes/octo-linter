@@ -137,7 +137,8 @@ func (r Source) processSteps(
 			continue
 		}
 
-		isLocal := regexpLocalAction.MatchString(step.Uses)
+		isLocal := regexpLocalAction.MatchString(step.Uses) ||
+			regexpLocalPath.MatchString(step.Uses)
 		isExternal := regexpExternalAction.MatchString(step.Uses)
 
 		if confValue == ValueLocalOnly && !isLocal {

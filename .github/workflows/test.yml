@@ -76,3 +76,53 @@ jobs:
             exit 1
           fi
           set -e
+
+  action:
+    name: Run the action
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The action runs the image of the release given in action.yml, so this tests action.yml, and not the code of
+      # the linter, which is tested in the other job.
+      - name: Valid directory
+        uses: ./
+        with:
+          path: tests/all-valid
+
+      - name: Directory with errors
+        id: errors
+        continue-on-error: true
+        uses: ./
+        with:
+          path: tests/rules
+          annotations: "false"
+
+      - name: Directory with only warnings
+        id: warnings
+        uses: ./
+        with:
+          path: tests/warnings-only
+
+      - name: Directory with only warnings, failing on warnings
+        id: fail-on-warnings
+        continue-on-error: true
+        uses: ./
+        with:
+          path: tests/warnings-only
+          fail-on-warnings: "true"
+
+      - name: Check results
+        env:
+          ERRORS: ${{ steps.errors.outcome }}
+          WARNINGS: ${{ steps.warnings.outcome }}
+          FAIL_ON_WARNINGS: ${{ steps.fail-on-warnings.outcome }}
+        run: |
+          echo "errors: $ERRORS, warnings: $WARNINGS, fail on warnings: $FAIL_ON_WARNINGS"
+          if [[ "$ERRORS" != failure || "$WARNINGS" != success || "$FAIL_ON_WARNINGS" != failure ]]; then
+            echo "!!! the action should fail on errors, pass on warnings, and fail on warnings with fail-on-warnings"
+            exit 1
+          fi

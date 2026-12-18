@@ -45,6 +45,9 @@ var (
 	regexpLocalAction = regexp.MustCompile(
 		`^\.\/\.github\/actions\/([a-zA-Z0-9\-_]+|[a-zA-Z0-9\-\_]+\/[a-zA-Z0-9\-_]+)$`,
 	)
+	// regexpLocalPath matches an action in any directory of the repository, e.g. './' for the action in its root.
+	// Only the actions in '.github/actions' can be checked further, as the linter reads only '.github'.
+	regexpLocalPath      = regexp.MustCompile(`^\./[^@\s]*$`)
 	regexpExternalAction = regexp.MustCompile(
 		`^[a-zA-Z0-9\-\_]+\/[a-zA-Z0-9\-\_]+(\/[a-zA-Z0-9\-\_]+){0,1}@[a-zA-Z0-9\.\-\_]+$`,
 	)

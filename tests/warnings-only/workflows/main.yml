@@ -1,0 +1,13 @@
+name: Main
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  main:
+    # 'latest' gives only a warning with the default config.
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo done
