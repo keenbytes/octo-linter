@@ -15,6 +15,7 @@ rules:
       '*': sha
       'actions/*': tag
       'github/*': tag
+    allowed_owners: false
   
   used_actions_in_workflow_job_steps:
     source: local-or-external
@@ -24,6 +25,7 @@ rules:
       '*': sha
       'actions/*': tag
       'github/*': tag
+    allowed_owners: ['actions', 'github', 'my-org']
 ```
 
 |Rule|Description|Value|
@@ -32,6 +34,7 @@ rules:
 |must_exist|Verifies that the action referenced in a step actually exists. It can be configured to allow only local actions (within the same repository), external actions, or both.|`[]string` that contains `local` and/or `external`|
 |must_have_valid_inputs|Verifies that all required inputs are provided when referencing an action in a step, and that no undefined inputs are used.|`bool`|
 |must_be_pinned|Checks whether external actions, reusable workflows (in workflows) and Docker images in `uses` are pinned to a full commit SHA or a digest, or at least to a version tag, as required per owner or repository. See [below](#must_be_pinned).|`sha`, `tag`, `any`, `false`, or `map[string]string`|
+|allowed_owners|Checks whether external actions, reusable workflows (in workflows) and Docker images in `uses` come from the allowed owners, repositories or images. See [below](#allowed_owners).|`false` or `[]string`|
 
 ### Allowed Sources
 
@@ -103,4 +106,26 @@ a branch with any level other than `any`. In workflows, the rule also checks job
 
 The linter does not check whether a commit SHA belongs to the repository of the action: a commit from a fork of the
 repository works too.
+
+### allowed_owners
+
+An action runs with the secrets and the token of the workflow, so a new action should be reviewed before it is used.
+The rule reports external actions, reusable workflows and Docker images that are not in the list, so that a new one
+is noticed in review:
+
+```yaml
+allowed_owners:
+  - actions                       # all the actions of an owner
+  - github
+  - my-org
+  - aws-actions/configure-aws-credentials   # one repository
+  - some-org/actions/setup        # one action in a subdirectory of a repository
+  - docker://alpine               # one Docker image, with any tag or digest
+```
+
+An action is allowed when its owner, its repository or the action itself is in the list. Names are not case
+sensitive. Local actions (`./...`) are not checked. An empty list allows local actions only. In workflows, the rule
+also checks jobs calling reusable workflows (`jobs.<id>.uses`).
+
+The rule is disabled (`false`) in the default configuration, as the list depends on the organization.
 

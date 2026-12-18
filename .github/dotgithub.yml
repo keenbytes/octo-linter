@@ -112,6 +112,9 @@ rules:
       '*': sha
       'actions/*': tag
       'github/*': tag
+    # External actions come only from the listed owners ('actions'), repositories ('owner/repo') or actions
+    # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine').
+    allowed_owners: ['actions', 'docker', 'golangci', 'goreleaser', 'sigstore']
     warning_only:
       - source
       - must_be_pinned
@@ -130,6 +133,9 @@ rules:
       '*': sha
       'actions/*': tag
       'github/*': tag
+    # External actions come only from the listed owners ('actions'), repositories ('owner/repo') or actions
+    # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine').
+    allowed_owners: ['actions', 'docker', 'golangci', 'goreleaser', 'sigstore']
     warning_only:
       - must_be_pinned
 

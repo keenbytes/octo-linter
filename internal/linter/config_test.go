@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"octo-linter/internal/linter/rule"
@@ -196,8 +197,12 @@ func TestRuleConfigNamesMatchConfigKeys(t *testing.T) {
 
 			fullName := groupName + "__" + ruleName
 
+			// A rule disabled by default gets a valid value, so that it is added.
 			if disabled, isBool := value.(bool); isBool && !disabled {
 				value = true
+				if strings.HasSuffix(fullName, "__allowed_owners") {
+					value = []any{"actions"}
+				}
 			}
 
 			//nolint:exhaustruct

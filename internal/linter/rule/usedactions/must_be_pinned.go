@@ -88,41 +88,11 @@ func (r MustBePinned) Lint(
 		return false, err
 	}
 
-	fileTypeRequired := rule.DotGithubFileTypeWorkflow
-	if r.FileTypeRequired == "action" {
-		fileTypeRequired = rule.DotGithubFileTypeAction
-	}
-
-	if file.GetType() != fileTypeRequired || policy == nil {
+	if policy == nil {
 		return true, nil
 	}
 
-	references, path, name, err := usesReferences(file)
-	if err != nil {
-		return false, err
-	}
-
-	compliant := true
-
-	for _, reference := range references {
-		message := policy.check(reference.uses)
-		if message == "" {
-			continue
-		}
-
-		compliant = false
-
-		chErrors <- glitch.Glitch{
-			Path:     path,
-			Name:     name,
-			Type:     fileTypeRequired,
-			ErrText:  reference.label + " uses '" + reference.uses + "', " + message,
-			RuleName: r.ConfigName(fileTypeRequired),
-			IsError:  false,
-		}
-	}
-
-	return compliant, nil
+	return lintUses(file, r.FileTypeRequired, r.ConfigName, policy.check, chErrors)
 }
 
 // pinRules maps patterns of actions to the required level of pinning.
@@ -281,6 +251,52 @@ func (p pinRules) checkDocker(uses string) string {
 	default:
 		return ""
 	}
+}
+
+// lintUses runs check on each reference in 'uses' of the file, if it is of the required type, and reports the
+// references for which check returns a message.
+func lintUses(
+	file dotgithub.File,
+	fileTypeRequiredName string,
+	configName func(int) string,
+	check func(string) string,
+	chErrors chan<- glitch.Glitch,
+) (bool, error) {
+	fileTypeRequired := rule.DotGithubFileTypeWorkflow
+	if fileTypeRequiredName == "action" {
+		fileTypeRequired = rule.DotGithubFileTypeAction
+	}
+
+	if file.GetType() != fileTypeRequired {
+		return true, nil
+	}
+
+	references, path, name, err := usesReferences(file)
+	if err != nil {
+		return false, err
+	}
+
+	compliant := true
+
+	for _, reference := range references {
+		message := check(reference.uses)
+		if message == "" {
+			continue
+		}
+
+		compliant = false
+
+		chErrors <- glitch.Glitch{
+			Path:     path,
+			Name:     name,
+			Type:     fileTypeRequired,
+			ErrText:  reference.label + " uses '" + reference.uses + "', " + message,
+			RuleName: configName(fileTypeRequired),
+			IsError:  false,
+		}
+	}
+
+	return compliant, nil
 }
 
 // usesReference is a reference in 'uses' with a description of where it is.

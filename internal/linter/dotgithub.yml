@@ -111,6 +111,10 @@ rules:
       '*': sha
       'actions/*': tag
       'github/*': tag
+    # External actions come only from the listed owners ('actions'), repositories ('owner/repo') or actions
+    # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine'). Disabled by default, as
+    # the list depends on the organization, e.g. ['actions', 'github', 'my-org'].
+    allowed_owners: false
     warning_only:
       - source
       - must_be_pinned
@@ -129,6 +133,10 @@ rules:
       '*': sha
       'actions/*': tag
       'github/*': tag
+    # External actions come only from the listed owners ('actions'), repositories ('owner/repo') or actions
+    # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine'). Disabled by default, as
+    # the list depends on the organization, e.g. ['actions', 'github', 'my-org'].
+    allowed_owners: false
     warning_only:
       - must_be_pinned
 
