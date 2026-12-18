@@ -142,7 +142,7 @@ jobs:
       # The same build as on a release, without pushing the image, so that a broken Dockerfile shows up in a pull
       # request.
       - name: Build for all platforms
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: false
@@ -151,7 +151,7 @@ jobs:
             VERSION=v0.0.0-test
 
       - name: Build for the runner
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: false
