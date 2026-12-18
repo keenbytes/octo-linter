@@ -29,7 +29,7 @@ type DotGithub struct {
 
 // builtInSecret is the secret that GitHub gives to every workflow run, so it is never in the list of secrets of a
 // repository.
-const builtInSecret = "GITHUB_TOKEN"
+const builtInSecret = "GITHUB_TOKEN" // #nosec G101 -- the name of a secret, and not its value
 
 const (
 	// NumExternalActionPathParts defines the number of segments in a 'uses' path split by '/'.
