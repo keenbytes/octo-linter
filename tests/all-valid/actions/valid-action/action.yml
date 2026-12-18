@@ -26,7 +26,7 @@ runs:
       run: |
         echo 'A sample message, with env var: ${{ env.VARIABLE_1 }}'
         echo '${{ env.VARIABLE_2 }}'
-        if [[ '${{ var.FEATURE1_ENABLED }}' == 'true' ]]; then
+        if [[ '${{ vars.FEATURE1_ENABLED }}' == 'true' ]]; then
           echo "Feature1 is enabled"
         fi
         if [[ "$TOKEN1" != '' ]]; then

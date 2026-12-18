@@ -108,7 +108,15 @@ func (r WorkflowArtifactInGithubEnv) Lint(
 			continue
 		}
 
-		for _, message := range artifactInGithubEnvMessages(job.Steps) {
+		for _, write := range artifactInGithubEnvWrites(job.Steps) {
+			location := newStepLocation(
+				workflowInstance.Positions,
+				"jobs",
+				jobName,
+				"steps",
+				write.stepIndex,
+			)
+
 			compliant = false
 
 			chErrors <- glitch.Glitch{
@@ -121,10 +129,11 @@ func (r WorkflowArtifactInGithubEnv) Lint(
 						"before writing it, e.g. that it is a number",
 					jobName,
 					triggers,
-					message,
+					write.message,
 				),
 				RuleName: r.ConfigName(rule.DotGithubFileTypeWorkflow),
 				IsError:  false,
+				Line:     location.snippetLine(write.run, "'"+write.command+"'", "run"),
 			}
 		}
 	}
@@ -161,9 +170,9 @@ func privilegedTriggers(
 
 // artifactInGithubEnvMessages returns a message for each write of data read from a file to GITHUB_ENV or GITHUB_PATH
 // after a step that downloads an artifact.
-func artifactInGithubEnvMessages(steps []*step.Step) []string {
+func artifactInGithubEnvWrites(steps []*step.Step) []artifactWrite {
 	downloadLabel := ""
-	messages := []string{}
+	writes := []artifactWrite{}
 
 	for index, stepInstance := range steps {
 		if stepInstance == nil {
@@ -181,29 +190,48 @@ func artifactInGithubEnvMessages(steps []*step.Step) []string {
 
 			// A script can download the artifact and use it right away.
 			for _, write := range fileDataWrites(stepInstance.Run) {
-				messages = append(messages, fmt.Sprintf(
-					"%s downloads an artifact, and '%s' writes data read from a file to %s",
-					label,
-					write.command,
-					write.file,
-				))
+				writes = append(writes, artifactWrite{
+					message: fmt.Sprintf(
+						"%s downloads an artifact, and '%s' writes data read from a file to %s",
+						label,
+						write.command,
+						write.file,
+					),
+					stepIndex: index,
+					command:   write.command,
+					run:       stepInstance.Run,
+				})
 			}
 
 			continue
 		}
 
 		for _, write := range fileDataWrites(stepInstance.Run) {
-			messages = append(messages, fmt.Sprintf(
-				"%s downloads an artifact, and %s: '%s' writes data read from a file to %s",
-				downloadLabel,
-				label,
-				write.command,
-				write.file,
-			))
+			writes = append(writes, artifactWrite{
+				message: fmt.Sprintf(
+					"%s downloads an artifact, and %s: '%s' writes data read from a file to %s",
+					downloadLabel,
+					label,
+					write.command,
+					write.file,
+				),
+				stepIndex: index,
+				command:   write.command,
+				run:       stepInstance.Run,
+			})
 		}
 	}
 
-	return messages
+	return writes
+}
+
+// artifactWrite is a command that writes data read from a file to GITHUB_ENV or GITHUB_PATH after an artifact is
+// downloaded.
+type artifactWrite struct {
+	message   string
+	stepIndex int
+	command   string
+	run       string
 }
 
 // downloadsArtifact returns whether the step downloads an artifact of another workflow run.

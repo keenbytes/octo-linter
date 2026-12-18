@@ -1,0 +1,46 @@
+name: Self-hosted runners
+on:
+  pull_request:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+jobs:
+  label:
+    runs-on: self-hosted
+    steps:
+      - run: make test
+  labels:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - run: make test
+  custom-label:
+    runs-on: [linux, gpu]
+    steps:
+      - run: make test
+  group:
+    runs-on:
+      group: build-runners
+      labels: [linux]
+    steps:
+      - run: make test
+  matrix:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04]
+        include:
+          - os: [self-hosted, arm64]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: make test
+  github-hosted:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: make test
+  github-hosted-matrix:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: make test

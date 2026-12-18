@@ -3,6 +3,7 @@ package security
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"octo-linter/internal/action"
 	"octo-linter/internal/dotgithub"
@@ -137,6 +138,7 @@ func (r RunSecretLeaks) Lint(
 				ErrText:  runStepInstance.label + ": " + message,
 				RuleName: r.ConfigName(fileTypeRequired),
 				IsError:  false,
+				Line:     runStepInstance.messageLine(message),
 			}
 		}
 	}
@@ -146,11 +148,12 @@ func (r RunSecretLeaks) Lint(
 
 // runStep is a step with 'run' and its context.
 type runStep struct {
-	label  string
-	step   *step.Step
-	shell  string
-	env    []map[string]string
-	inputs []string
+	label    string
+	step     *step.Step
+	shell    string
+	env      []map[string]string
+	inputs   []string
+	location stepLocation
 }
 
 // runSteps returns the steps with 'run' of a workflow or an action, and the path and the name of the file.
@@ -216,6 +219,10 @@ func workflowRunSteps(workflowInstance *workflow.Workflow) []*runStep {
 				shell:  shell,
 				env:    []map[string]string{workflowInstance.Env, job.Env, stepInstance.Env},
 				inputs: inputs,
+				location: newStepLocation(
+					workflowInstance.Positions,
+					"jobs", jobName, "steps", index,
+				),
 			})
 		}
 	}
@@ -246,6 +253,10 @@ func actionRunSteps(actionInstance *action.Action) []*runStep {
 			shell:  stepInstance.Shell,
 			env:    []map[string]string{stepInstance.Env},
 			inputs: inputs,
+			location: newStepLocation(
+				actionInstance.Positions,
+				"runs", "steps", index,
+			),
 		})
 	}
 
@@ -262,4 +273,14 @@ func stepLabel(stepInstance *step.Step, index int) string {
 	default:
 		return fmt.Sprintf("step #%d", index+1)
 	}
+}
+
+// messageLine returns the line in the file that a message about the step points to: of the shell when the
+// message is about the shell of the step, or of the part of the script that the message quotes.
+func (s *runStep) messageLine(message string) int {
+	if strings.HasPrefix(message, "shell '") && s.step.Shell != "" {
+		return s.location.line("shell")
+	}
+
+	return s.location.snippetLine(s.step.Run, message, "run")
 }

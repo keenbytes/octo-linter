@@ -8,6 +8,8 @@ import (
 	"regexp"
 
 	"gopkg.in/yaml.v2"
+
+	"octo-linter/internal/yamlpos"
 )
 
 const (
@@ -26,6 +28,8 @@ type Action struct {
 	Outputs        map[string]*Output `yaml:"outputs"`
 	DynamicOutputs []*regexp.Regexp   `yaml:"-"`
 	Runs           *Runs              `yaml:"runs"`
+	// Positions finds lines of nodes in the file. It is nil when the file cannot be parsed for that.
+	Positions *yamlpos.Index `exhaustruct:"optional" yaml:"-"`
 }
 
 // Unmarshal parses YAML from a file in struct's Path or from struct's Raw field.
@@ -49,11 +53,18 @@ func (a *Action) Unmarshal(fromRaw bool) error {
 		return fmt.Errorf("cannot unmarshal file %s: %w", a.Path, err)
 	}
 
+	a.Positions = yamlpos.Parse(a.Raw)
+
 	if a.Runs != nil {
 		a.Runs.SetParentType("action")
 	}
 
 	return nil
+}
+
+// Line returns the line of the node at the path in the file, or 0 when it is unknown. See yamlpos.Index.Line.
+func (a *Action) Line(path ...any) int {
+	return a.Positions.Line(path...)
 }
 
 // GetType returns the int value representing the action file type. See dotgithub.File interface.

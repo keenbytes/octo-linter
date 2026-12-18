@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -13,6 +14,7 @@ import (
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/step"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 const (
@@ -293,6 +295,7 @@ func lintUses(
 			ErrText:  reference.label + " uses '" + reference.uses + "', " + message,
 			RuleName: configName(fileTypeRequired),
 			IsError:  false,
+			Line:     reference.line,
 		}
 	}
 
@@ -303,6 +306,8 @@ func lintUses(
 type usesReference struct {
 	label string
 	uses  string
+	// line is the line of 'uses' in the file.
+	line int
 }
 
 // usesReferences returns the references in 'uses' of the steps and, for a workflow, of the jobs calling reusable
@@ -328,13 +333,22 @@ func usesReferences(file dotgithub.File) ([]usesReference, string, string, error
 			if job.Uses != "" {
 				references = append(
 					references,
-					usesReference{label: fmt.Sprintf("job '%s'", jobName), uses: job.Uses},
+					usesReference{
+						label: fmt.Sprintf("job '%s'", jobName),
+						uses:  job.Uses,
+						line:  fileInstance.Line("jobs", jobName, "uses"),
+					},
 				)
 			}
 
 			references = append(
 				references,
-				stepReferences(fmt.Sprintf("job '%s', ", jobName), job.Steps)...)
+				stepReferences(
+					fmt.Sprintf("job '%s', ", jobName),
+					job.Steps,
+					fileInstance.Positions,
+					"jobs", jobName, "steps",
+				)...)
 		}
 
 		return references, fileInstance.Path, fileInstance.DisplayName, nil
@@ -346,13 +360,20 @@ func usesReferences(file dotgithub.File) ([]usesReference, string, string, error
 		return stepReferences(
 			"",
 			fileInstance.Runs.Steps,
+			fileInstance.Positions,
+			"runs", "steps",
 		), fileInstance.Path, fileInstance.DirName, nil
 	default:
 		return nil, "", "", errFileInvalidType
 	}
 }
 
-func stepReferences(prefix string, steps []*step.Step) []usesReference {
+func stepReferences(
+	prefix string,
+	steps []*step.Step,
+	positions *yamlpos.Index,
+	stepsPath ...any,
+) []usesReference {
 	references := []usesReference{}
 
 	for index, stepInstance := range steps {
@@ -371,7 +392,11 @@ func stepReferences(prefix string, steps []*step.Step) []usesReference {
 
 		references = append(
 			references,
-			usesReference{label: prefix + label, uses: stepInstance.Uses},
+			usesReference{
+				label: prefix + label,
+				uses:  stepInstance.Uses,
+				line:  positions.Line(append(slices.Clone(stepsPath), index, "uses")...),
+			},
 		)
 	}
 

@@ -1,0 +1,11 @@
+name: Self-hosted runners on push
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  main:
+    runs-on: self-hosted
+    steps:
+      - run: make deploy

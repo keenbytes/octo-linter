@@ -93,11 +93,11 @@ func (r Exists) Lint(
 	}
 
 	var (
-		steps     []*step.Step
-		msgPrefix map[int]string
-		fileType  int
-		filePath  string
-		fileName  string
+		steps    []*step.Step
+		refs     []stepRef
+		fileType int
+		filePath string
+		fileName string
 	)
 
 	if file.GetType() == rule.DotGithubFileTypeAction {
@@ -110,7 +110,7 @@ func (r Exists) Lint(
 			return true, nil
 		}
 
-		steps, msgPrefix, fileType, filePath, fileName = getStepsFromAction(actionInstance)
+		steps, refs, fileType, filePath, fileName = getStepsFromAction(actionInstance)
 	}
 
 	if file.GetType() == rule.DotGithubFileTypeWorkflow {
@@ -123,12 +123,12 @@ func (r Exists) Lint(
 			return true, nil
 		}
 
-		steps, msgPrefix, fileType, filePath, fileName = getStepsFromWorkflow(workflowInstance)
+		steps, refs, fileType, filePath, fileName = getStepsFromWorkflow(workflowInstance)
 	}
 
 	compliant := r.processSteps(
 		steps,
-		msgPrefix,
+		refs,
 		fileType,
 		filePath,
 		fileName,
@@ -143,7 +143,7 @@ func (r Exists) Lint(
 
 func (r Exists) processSteps(
 	steps []*step.Step,
-	msgPrefix map[int]string,
+	refs []stepRef,
 	fileType int,
 	filePath string,
 	fileName string,
@@ -152,18 +152,10 @@ func (r Exists) processSteps(
 	checkExternal bool,
 	dotGithub *dotgithub.DotGithub,
 ) bool {
-	var errPrefix string
-	if fileType == rule.DotGithubFileTypeAction {
-		errPrefix = msgPrefix[0]
-	}
-
 	compliant := true
 
 	for stepIdx, step := range steps {
-		newErrPrefix, ok := msgPrefix[stepIdx]
-		if ok {
-			errPrefix = newErrPrefix
-		}
+		errPrefix := refs[stepIdx].prefix
 
 		if step.Uses == "" {
 			continue
@@ -180,12 +172,18 @@ func (r Exists) processSteps(
 				compliant = false
 
 				chErrors <- glitch.Glitch{
-					Path:     filePath,
-					Name:     fileName,
-					Type:     fileType,
-					ErrText:  fmt.Sprintf("%sstep %d calls non-existing local action '%s'", errPrefix, stepIdx+1, actionName),
+					Path: filePath,
+					Name: fileName,
+					Type: fileType,
+					ErrText: fmt.Sprintf(
+						"%sstep %d calls non-existing local action '%s'",
+						errPrefix,
+						refs[stepIdx].number,
+						actionName,
+					),
 					RuleName: r.ConfigName(fileType),
 					IsError:  false,
+					Line:     refs[stepIdx].line("uses"),
 				}
 			}
 		}
@@ -196,12 +194,18 @@ func (r Exists) processSteps(
 				compliant = false
 
 				chErrors <- glitch.Glitch{
-					Path:     filePath,
-					Name:     fileName,
-					Type:     fileType,
-					ErrText:  fmt.Sprintf("%sstep %d calls non-existing external action '%s'", errPrefix, stepIdx+1, step.Uses),
+					Path: filePath,
+					Name: fileName,
+					Type: fileType,
+					ErrText: fmt.Sprintf(
+						"%sstep %d calls non-existing external action '%s'",
+						errPrefix,
+						refs[stepIdx].number,
+						step.Uses,
+					),
 					RuleName: r.ConfigName(fileType),
 					IsError:  false,
+					Line:     refs[stepIdx].line("uses"),
 				}
 			}
 		}

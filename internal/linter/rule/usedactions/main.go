@@ -5,11 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
+	"sort"
 
 	"octo-linter/internal/action"
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/step"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 const (
@@ -47,36 +50,75 @@ var (
 	)
 )
 
+// stepRef tells where a step from a list of steps of a workflow or an action is.
+type stepRef struct {
+	// prefix starts a message about the step, e.g. "job 'build', ", or "" in an action.
+	prefix string
+	// number is the number of the step in its job or action, counted from 1.
+	number    int
+	positions *yamlpos.Index
+	// path is the path of the step in the file.
+	path []any
+}
+
+// line returns the line of a field of the step, or of the step when the field is missing.
+func (s stepRef) line(field ...any) int {
+	return s.positions.Line(append(slices.Clone(s.path), field...)...)
+}
+
 func getStepsFromAction(
 	actionInstance *action.Action,
-) ([]*step.Step, map[int]string, int,
+) ([]*step.Step, []stepRef, int,
 	string, string,
 ) {
 	steps := actionInstance.Runs.Steps
 
-	msgPrefix := map[int]string{0: ""}
+	refs := make([]stepRef, 0, len(steps))
+	for index := range steps {
+		refs = append(refs, stepRef{
+			prefix:    "",
+			number:    index + 1,
+			positions: actionInstance.Positions,
+			path:      []any{"runs", "steps", index},
+		})
+	}
 
 	fileType := rule.DotGithubFileTypeAction
 	filePath := actionInstance.Path
 	fileName := actionInstance.DirName
 
-	return steps, msgPrefix, fileType, filePath, fileName
+	return steps, refs, fileType, filePath, fileName
 }
 
 func getStepsFromWorkflow(
 	workflowInstance *workflow.Workflow,
-) ([]*step.Step, map[int]string,
+) ([]*step.Step, []stepRef,
 	int, string, string,
 ) {
 	steps := []*step.Step{}
-	msgPrefix := map[int]string{}
+	refs := []stepRef{}
 
-	for jobName, job := range workflowInstance.Jobs {
-		if len(job.Steps) == 0 {
+	jobNames := make([]string, 0, len(workflowInstance.Jobs))
+	for jobName := range workflowInstance.Jobs {
+		jobNames = append(jobNames, jobName)
+	}
+
+	sort.Strings(jobNames)
+
+	for _, jobName := range jobNames {
+		job := workflowInstance.Jobs[jobName]
+		if job == nil {
 			continue
 		}
 
-		msgPrefix[len(steps)] = fmt.Sprintf("job '%s'", jobName)
+		for index := range job.Steps {
+			refs = append(refs, stepRef{
+				prefix:    fmt.Sprintf("job '%s', ", jobName),
+				number:    index + 1,
+				positions: workflowInstance.Positions,
+				path:      []any{"jobs", jobName, "steps", index},
+			})
+		}
 
 		steps = append(steps, job.Steps...)
 	}
@@ -85,5 +127,5 @@ func getStepsFromWorkflow(
 	filePath := workflowInstance.Path
 	fileName := workflowInstance.DisplayName
 
-	return steps, msgPrefix, fileType, filePath, fileName
+	return steps, refs, fileType, filePath, fileName
 }

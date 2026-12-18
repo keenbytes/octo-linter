@@ -76,11 +76,11 @@ func (r ValidInputs) Lint(
 	}
 
 	var (
-		steps     []*step.Step
-		msgPrefix map[int]string
-		fileType  int
-		filePath  string
-		fileName  string
+		steps    []*step.Step
+		refs     []stepRef
+		fileType int
+		filePath string
+		fileName string
 	)
 
 	if file.GetType() == rule.DotGithubFileTypeAction {
@@ -93,7 +93,7 @@ func (r ValidInputs) Lint(
 			return true, nil
 		}
 
-		steps, msgPrefix, fileType, filePath, fileName = getStepsFromAction(actionInstance)
+		steps, refs, fileType, filePath, fileName = getStepsFromAction(actionInstance)
 	}
 
 	if file.GetType() == rule.DotGithubFileTypeWorkflow {
@@ -106,10 +106,10 @@ func (r ValidInputs) Lint(
 			return true, nil
 		}
 
-		steps, msgPrefix, fileType, filePath, fileName = getStepsFromWorkflow(workflowInstance)
+		steps, refs, fileType, filePath, fileName = getStepsFromWorkflow(workflowInstance)
 	}
 
-	compliant := r.processSteps(steps, msgPrefix, fileType, filePath, fileName, chErrors, dotGithub)
+	compliant := r.processSteps(steps, refs, fileType, filePath, fileName, chErrors, dotGithub)
 
 	return compliant, nil
 }
@@ -117,8 +117,7 @@ func (r ValidInputs) Lint(
 func (r ValidInputs) processStepActionInputs(
 	stepActionInputs map[string]*action.Input,
 	step *step.Step,
-	stepIdx int,
-	errPrefix string,
+	ref stepRef,
 	chErrors chan<- glitch.Glitch,
 	fileType int,
 	filePath string,
@@ -143,9 +142,10 @@ func (r ValidInputs) processStepActionInputs(
 			Path:     filePath,
 			Name:     fileName,
 			Type:     fileType,
-			ErrText:  fmt.Sprintf("%sstep %d called action requires input '%s'", errPrefix, stepIdx+1, daInputName),
+			ErrText:  fmt.Sprintf("%sstep %d called action requires input '%s'", ref.prefix, ref.number, daInputName),
 			RuleName: r.ConfigName(fileType),
 			IsError:  false,
+			Line:     ref.line("uses"),
 		}
 
 		foundNotCompliant = true
@@ -157,8 +157,7 @@ func (r ValidInputs) processStepActionInputs(
 func (r ValidInputs) processStepWith(
 	stepWith map[string]string,
 	stepActionInputs map[string]*action.Input,
-	stepIdx int,
-	errPrefix string,
+	ref stepRef,
 	chErrors chan<- glitch.Glitch,
 	fileType int,
 	filePath string,
@@ -179,9 +178,10 @@ func (r ValidInputs) processStepWith(
 			Path:     filePath,
 			Name:     fileName,
 			Type:     fileType,
-			ErrText:  fmt.Sprintf("%sstep %d called action non-existing input '%s'", errPrefix, stepIdx+1, usedInput),
+			ErrText:  fmt.Sprintf("%sstep %d called action non-existing input '%s'", ref.prefix, ref.number, usedInput),
 			RuleName: r.ConfigName(fileType),
 			IsError:  false,
+			Line:     ref.line("with", usedInput),
 		}
 
 		foundNotCompliant = true
@@ -192,26 +192,16 @@ func (r ValidInputs) processStepWith(
 
 func (r ValidInputs) processSteps(
 	steps []*step.Step,
-	msgPrefix map[int]string,
+	refs []stepRef,
 	fileType int,
 	filePath string,
 	fileName string,
 	chErrors chan<- glitch.Glitch,
 	dotGithub *dotgithub.DotGithub,
 ) bool {
-	var errPrefix string
-	if fileType == rule.DotGithubFileTypeAction {
-		errPrefix = msgPrefix[0]
-	}
-
 	compliant := true
 
 	for stepIdx, step := range steps {
-		newErrPrefix, ok := msgPrefix[stepIdx]
-		if ok {
-			errPrefix = newErrPrefix
-		}
-
 		stepAction := r.getStepFromStepUses(step.Uses, dotGithub)
 		if stepAction == nil {
 			continue
@@ -220,8 +210,7 @@ func (r ValidInputs) processSteps(
 		if r.processStepActionInputs(
 			stepAction.Inputs,
 			step,
-			stepIdx,
-			errPrefix,
+			refs[stepIdx],
 			chErrors,
 			fileType,
 			filePath,
@@ -233,8 +222,7 @@ func (r ValidInputs) processSteps(
 		if r.processStepWith(
 			step.With,
 			stepAction.Inputs,
-			stepIdx,
-			errPrefix,
+			refs[stepIdx],
 			chErrors,
 			fileType,
 			filePath,

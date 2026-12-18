@@ -80,19 +80,26 @@ func (r NotInDoubleQuotes) Lint(
 	}
 
 	for _, script := range scripts {
-		for _, ref := range regexpReferenceInDoubleQuote.FindAllStringSubmatch(script.run, -1) {
+		for _, index := range regexpReferenceInDoubleQuote.FindAllStringSubmatchIndex(script.run, -1) {
+			reference := script.run[index[2]:index[3]]
+
 			// Values of a matrix are set by the author of the workflow, so they are not reported.
-			if strings.HasPrefix(ref[1], "matrix.") {
+			if strings.HasPrefix(reference, "matrix.") {
 				continue
 			}
 
 			chErrors <- glitch.Glitch{
-				Path:     path,
-				Name:     name,
-				Type:     file.GetType(),
-				ErrText:  fmt.Sprintf("%s: calls a variable '%s' that is in double quotes", script.label, ref[1]),
+				Path: path,
+				Name: name,
+				Type: file.GetType(),
+				ErrText: fmt.Sprintf(
+					"%s: calls a variable '%s' that is in double quotes",
+					script.label,
+					reference,
+				),
 				RuleName: r.ConfigName(file.GetType()),
 				IsError:  false,
+				Line:     script.line(index[0]),
 			}
 
 			compliant = false

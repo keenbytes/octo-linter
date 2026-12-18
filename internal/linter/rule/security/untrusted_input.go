@@ -129,16 +129,17 @@ func (r UntrustedInputInterpolation) Lint(
 	compliant := true
 
 	for _, labelled := range steps {
-		for _, message := range untrustedInputMessages(labelled.step) {
+		for _, finding := range untrustedInputFindings(labelled.step) {
 			compliant = false
 
 			chErrors <- glitch.Glitch{
 				Path:     path,
 				Name:     name,
 				Type:     fileTypeRequired,
-				ErrText:  labelled.label + ": " + message,
+				ErrText:  labelled.label + ": " + finding.message,
 				RuleName: r.ConfigName(fileTypeRequired),
 				IsError:  false,
+				Line:     labelled.location.lineInValue(finding.offset, finding.field...),
 			}
 		}
 	}
@@ -147,46 +148,63 @@ func (r UntrustedInputInterpolation) Lint(
 }
 
 // untrustedInputMessages returns a message for each expression with untrusted data in the code of a step.
-func untrustedInputMessages(stepInstance *step.Step) []string {
-	code, codeKind, advice := stepCode(stepInstance)
+func untrustedInputFindings(stepInstance *step.Step) []untrustedInput {
+	code, codeKind, advice, field := stepCode(stepInstance)
 	if code == "" {
 		return nil
 	}
 
-	messages := []string{}
+	findings := []untrustedInput{}
 	reported := map[string]struct{}{}
 
-	for _, match := range regexpExpression.FindAllStringSubmatch(code, -1) {
-		expression := match[1]
+	for _, match := range regexpExpression.FindAllStringSubmatchIndex(code, -1) {
+		expression := code[match[2]:match[3]]
 		if _, isReported := reported[expression]; isReported || !isUntrustedExpression(expression) {
 			continue
 		}
 
 		reported[expression] = struct{}{}
 
-		messages = append(messages, fmt.Sprintf(
-			"'${{ %s }}' puts data that anyone can set straight into the %s, which allows injecting code; %s",
-			expression,
-			codeKind,
-			advice,
-		))
+		findings = append(findings, untrustedInput{
+			message: fmt.Sprintf(
+				"'${{ %s }}' puts data that anyone can set straight into the %s, which allows injecting code; %s",
+				expression,
+				codeKind,
+				advice,
+			),
+			offset: match[0],
+			field:  field,
+		})
 	}
 
-	return messages
+	return findings
+}
+
+// untrustedInput is an expression with untrusted data in the code of a step.
+type untrustedInput struct {
+	message string
+	// offset is the offset of the expression in the code, which is in the field of the step.
+	offset int
+	field  []any
 }
 
 // stepCode returns the code of a step that GitHub puts '${{ }}' expressions into, what kind of code it is, and
 // how to pass the data safely.
-func stepCode(stepInstance *step.Step) (string, string, string) {
+func stepCode(stepInstance *step.Step) (string, string, string, []any) {
 	if stepInstance.Run != "" {
-		return stepInstance.Run, "script", "pass it in 'env' and use the variable instead"
+		return stepInstance.Run, "script", "pass it in 'env' and use the variable instead", []any{
+			"run",
+		}
 	}
 
 	if isGithubScript(stepInstance.Uses) && stepInstance.With != nil {
-		return stepInstance.With["script"], "JavaScript code", "pass it in 'env' and read it from 'process.env'"
+		return stepInstance.With["script"],
+			"JavaScript code",
+			"pass it in 'env' and read it from 'process.env'",
+			[]any{"with", "script"}
 	}
 
-	return "", "", ""
+	return "", "", "", nil
 }
 
 func isGithubScript(uses string) bool {
@@ -239,8 +257,9 @@ func isUntrustedPath(path []string) bool {
 
 // labelledStep is a step with its name used in messages.
 type labelledStep struct {
-	label string
-	step  *step.Step
+	label    string
+	step     *step.Step
+	location stepLocation
 }
 
 // labelledSteps returns all the steps of a workflow or an action, and the path and the name of the file.
@@ -267,6 +286,10 @@ func labelledSteps(file dotgithub.File) ([]*labelledStep, string, string, error)
 					steps = append(steps, &labelledStep{
 						label: fmt.Sprintf("job '%s', %s", jobName, stepLabel(stepInstance, index)),
 						step:  stepInstance,
+						location: newStepLocation(
+							fileInstance.Positions,
+							"jobs", jobName, "steps", index,
+						),
 					})
 				}
 			}
@@ -281,7 +304,16 @@ func labelledSteps(file dotgithub.File) ([]*labelledStep, string, string, error)
 				if stepInstance != nil {
 					steps = append(
 						steps,
-						&labelledStep{label: stepLabel(stepInstance, index), step: stepInstance},
+						&labelledStep{
+							label: stepLabel(stepInstance, index),
+							step:  stepInstance,
+							location: newStepLocation(
+								fileInstance.Positions,
+								"runs",
+								"steps",
+								index,
+							),
+						},
 					)
 				}
 			}

@@ -87,6 +87,7 @@ func (r WorkflowSecretsInheritAllowedFor) Lint(
 			),
 			RuleName: r.ConfigName(0),
 			IsError:  false,
+			Line:     workflowInstance.Line("jobs", jobName, "secrets"),
 		}
 	}
 

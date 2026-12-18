@@ -8,6 +8,7 @@ import (
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 // Workflow checks if the specified workflow field adheres to the selected naming convention.
@@ -117,7 +118,10 @@ func (r Workflow) Lint(
 					ErrText:  fmt.Sprintf("env '%s' must be %s", envName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("env", envName),
 				}
+
+				compliant = false
 			}
 		}
 	case WorkflowFieldJobEnv:
@@ -140,7 +144,10 @@ func (r Workflow) Lint(
 						ErrText:  fmt.Sprintf("job '%s' env '%s' must be %s", jobName, envName, confValue),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     workflowInstance.Line("jobs", jobName, "env", envName),
 					}
+
+					compliant = false
 				}
 			}
 		}
@@ -158,9 +165,10 @@ func (r Workflow) Lint(
 							Path:     workflowInstance.Path,
 							Name:     workflowInstance.DisplayName,
 							Type:     rule.DotGithubFileTypeWorkflow,
-							ErrText:  fmt.Sprintf("job '%s' step %d env '%s' must be %s", jobName, stepIdx, envName, confValue),
+							ErrText:  fmt.Sprintf("job '%s', step %d env '%s' must be %s", jobName, stepIdx+1, envName, confValue),
 							RuleName: r.ConfigName(0),
 							IsError:  false,
+							Line:     workflowInstance.Line("jobs", jobName, "steps", stepIdx, "env", envName),
 						}
 
 						compliant = false
@@ -176,17 +184,18 @@ func (r Workflow) Lint(
 				continue
 			}
 
-			found := re.FindAllSubmatch(workflowInstance.Raw, -1)
+			found := yamlpos.FindAll(re, workflowInstance.Raw)
 			for _, refVar := range found {
-				m := casematch.Match(string(refVar[1]), confValue)
+				m := casematch.Match(string(refVar.Groups[1]), confValue)
 				if !m {
 					chErrors <- glitch.Glitch{
 						Path:     workflowInstance.Path,
 						Name:     workflowInstance.DisplayName,
 						Type:     rule.DotGithubFileTypeWorkflow,
-						ErrText:  fmt.Sprintf("calls a variable '%s' that must be %s", string(refVar[1]), confValue),
+						ErrText:  fmt.Sprintf("calls a variable '%s' that must be %s", string(refVar.Groups[1]), confValue),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     refVar.Line,
 					}
 
 					compliant = false
@@ -207,9 +216,10 @@ func (r Workflow) Lint(
 					Path:     workflowInstance.Path,
 					Name:     workflowInstance.DisplayName,
 					Type:     rule.DotGithubFileTypeWorkflow,
-					ErrText:  fmt.Sprintf("call input '%s' name must be %s", inputName, confValue),
+					ErrText:  fmt.Sprintf("dispatch input '%s' name must be %s", inputName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("on", "workflow_dispatch", "inputs", inputName),
 				}
 
 				compliant = false
@@ -229,9 +239,10 @@ func (r Workflow) Lint(
 					Path:     workflowInstance.Path,
 					Name:     workflowInstance.DisplayName,
 					Type:     rule.DotGithubFileTypeWorkflow,
-					ErrText:  fmt.Sprintf("dispatch input '%s' name must be %s", inputName, confValue),
+					ErrText:  fmt.Sprintf("call input '%s' name must be %s", inputName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("on", "workflow_call", "inputs", inputName),
 				}
 
 				compliant = false
@@ -252,6 +263,7 @@ func (r Workflow) Lint(
 					ErrText:  fmt.Sprintf("job '%s' name must be %s", jobName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("jobs", jobName),
 				}
 
 				compliant = false

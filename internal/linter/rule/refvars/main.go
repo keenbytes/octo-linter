@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 
 	"octo-linter/internal/action"
@@ -12,6 +13,7 @@ import (
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/step"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 var (
@@ -33,15 +35,16 @@ func processActionForRegexp(
 ) bool {
 	foundNotCompliant := false
 
-	found := regexpToMatch.FindAllSubmatch(actionInstance.Raw, -1)
+	found := yamlpos.FindAll(regexpToMatch, actionInstance.Raw)
 	for _, ref := range found {
 		chErrors <- glitch.Glitch{
 			Path:     actionInstance.Path,
 			Name:     actionInstance.DirName,
 			Type:     rule.DotGithubFileTypeAction,
-			ErrText:  fmt.Sprintf("calls a variable '%s' that is %s", string(ref[1]), errorText),
+			ErrText:  fmt.Sprintf("calls a variable '%s' that is %s", string(ref.Groups[1]), errorText),
 			RuleName: ruleConfigName,
 			IsError:  false,
+			Line:     ref.Line,
 		}
 
 		foundNotCompliant = true
@@ -59,15 +62,16 @@ func processWorkflowForRegexp(
 ) bool {
 	foundNotCompliant := false
 
-	found := regexpToMatch.FindAllSubmatch(workflowInstance.Raw, -1)
+	found := yamlpos.FindAll(regexpToMatch, workflowInstance.Raw)
 	for _, ref := range found {
 		chErrors <- glitch.Glitch{
 			Path:     workflowInstance.Path,
 			Name:     workflowInstance.DisplayName,
 			Type:     rule.DotGithubFileTypeWorkflow,
-			ErrText:  fmt.Sprintf("calls a variable '%s' that is %s", string(ref[1]), errorText),
+			ErrText:  fmt.Sprintf("calls a variable '%s' that is %s", string(ref.Groups[1]), errorText),
 			RuleName: ruleConfigName,
 			IsError:  false,
+			Line:     ref.Line,
 		}
 
 		foundNotCompliant = true
@@ -80,6 +84,8 @@ func processWorkflowForRegexp(
 type runScript struct {
 	label string
 	run   string
+	// line returns the line in the file of a byte offset in run.
+	line func(offset int) int
 }
 
 // runScripts returns the 'run' scripts of the steps of a workflow or an action in a stable order, and the path and
@@ -101,7 +107,12 @@ func runScripts(file any) ([]runScript, string, string, error) {
 			if job := fileInstance.Jobs[jobName]; job != nil {
 				scripts = append(
 					scripts,
-					stepScripts(fmt.Sprintf("job '%s', ", jobName), job.Steps)...)
+					stepScripts(
+						fmt.Sprintf("job '%s', ", jobName),
+						job.Steps,
+						fileInstance.Positions,
+						"jobs", jobName, "steps",
+					)...)
 			}
 		}
 
@@ -114,13 +125,20 @@ func runScripts(file any) ([]runScript, string, string, error) {
 		return stepScripts(
 			"",
 			fileInstance.Runs.Steps,
+			fileInstance.Positions,
+			"runs", "steps",
 		), fileInstance.Path, fileInstance.DirName, nil
 	default:
 		return nil, "", "", errFileInvalidType
 	}
 }
 
-func stepScripts(prefix string, steps []*step.Step) []runScript {
+func stepScripts(
+	prefix string,
+	steps []*step.Step,
+	positions *yamlpos.Index,
+	stepsPath ...any,
+) []runScript {
 	scripts := []runScript{}
 
 	for index, stepInstance := range steps {
@@ -137,7 +155,15 @@ func stepScripts(prefix string, steps []*step.Step) []runScript {
 			label = fmt.Sprintf("step '%s'", stepInstance.Name)
 		}
 
-		scripts = append(scripts, runScript{label: prefix + label, run: stepInstance.Run})
+		runPath := append(slices.Clone(stepsPath), index, "run")
+
+		scripts = append(scripts, runScript{
+			label: prefix + label,
+			run:   stepInstance.Run,
+			line: func(offset int) int {
+				return positions.LineInValue(offset, runPath...)
+			},
+		})
 	}
 
 	return scripts

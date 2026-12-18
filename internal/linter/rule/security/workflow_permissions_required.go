@@ -80,6 +80,7 @@ func (r WorkflowPermissionsRequired) Lint(
 		r.report(
 			workflowInstance,
 			"workflow should have 'permissions' defined at the top level",
+			0,
 			chErrors,
 		)
 
@@ -124,6 +125,7 @@ func (r WorkflowPermissionsRequired) lintJobs(
 		r.report(
 			workflowInstance,
 			fmt.Sprintf("job '%s' should have 'permissions'", jobNames[0])+errSuffix,
+			workflowInstance.Line("jobs", jobNames[0]),
 			chErrors,
 		)
 
@@ -133,6 +135,7 @@ func (r WorkflowPermissionsRequired) lintJobs(
 	r.report(
 		workflowInstance,
 		fmt.Sprintf("jobs %s should have 'permissions'", quotedList(jobNames))+errSuffix,
+		firstLine(workflowInstance, jobNames),
 		chErrors,
 	)
 
@@ -156,6 +159,7 @@ func quotedList(names []string) string {
 func (r WorkflowPermissionsRequired) report(
 	workflowInstance *workflow.Workflow,
 	errText string,
+	line int,
 	chErrors chan<- glitch.Glitch,
 ) {
 	chErrors <- glitch.Glitch{
@@ -165,7 +169,23 @@ func (r WorkflowPermissionsRequired) report(
 		ErrText:  errText,
 		RuleName: r.ConfigName(0),
 		IsError:  false,
+		Line:     line,
 	}
+}
+
+// firstLine returns the line of the job that comes first in the file, as a message about several jobs points
+// to it.
+func firstLine(workflowInstance *workflow.Workflow, jobNames []string) int {
+	first := 0
+
+	for _, jobName := range jobNames {
+		line := workflowInstance.Line("jobs", jobName)
+		if line > 0 && (first == 0 || line < first) {
+			first = line
+		}
+	}
+
+	return first
 }
 
 // mode returns the mode from the configuration value. An empty mode means the rule is disabled.

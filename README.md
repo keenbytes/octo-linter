@@ -45,22 +45,24 @@ Usage:
 octo-linter lint [flags]
 
 Flags:
--c, --config string         Linter config with rules in YAML format
--h, --help                  help for lint
--l, --loglevel string       One of INFO, ERR, WARN, DEBUG
--m, --logmultiline          Each log entry key in a separate line
--o, --output string         Path to where summary markdown gets generated
--u, --output-errors int     Limit numbers of errors shown in the markdown output file
--p, --path string           Path to .github directory (required)
--s, --secrets-file string   Check if secret names exist in this file (one per line)
--z, --vars-file string      Check if variable names exist in this file (one per line)
+-c, --config string                      Linter config with rules in YAML format
+-a, --github-annotations                 Print findings as GitHub Actions annotations to stdout, to show them on files and lines
+    --github-annotations-prefix string   Path of the linted directory in the repository, used in paths of GitHub Actions annotations (default ".github")
+-h, --help                               help for lint
+-l, --loglevel string                    One of INFO, ERR, WARN, DEBUG
+-m, --logmultiline                       Each log entry key in a separate line
+-o, --output string                      Path to where summary markdown gets generated
+-u, --output-errors int                  Limit numbers of errors shown in the markdown output file
+-p, --path string                        Path to .github directory (required)
+-s, --secrets-file string                Check if secret names exist in this file (one per line)
+-z, --vars-file string                   Check if variable names exist in this file (one per line)
 ```
 
 Use `-p` argument to point to `.github` directories.  The tool will search for any actions in the `actions`
 directory, where each action is in its own sub-directory and its filename is either `action.yaml` or
 `action.yml`.  And, it will search for workflows' `*.yml` and `*.yaml` files in `workflows` directory.
 
-Additionally, all the variable names (meaning `${{ var.NAME }}`) as well as secrets (`${{ secret.NAME }}`)
+Additionally, all the variable names (meaning `${{ vars.NAME }}`) as well as secrets (`${{ secrets.NAME }}`)
 in the workflow can be checked against a list of possible names.  Use `-z` and `-s` arguments with paths
 to files containing a list of possible variable or secret names, with names being separated by new line or
 space.

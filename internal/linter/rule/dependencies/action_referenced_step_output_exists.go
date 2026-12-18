@@ -8,6 +8,7 @@ import (
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
+	"octo-linter/internal/yamlpos"
 )
 
 // ActionReferencedStepOutputExists checks whether references to step outputs correspond to outputs defined in
@@ -60,10 +61,10 @@ func (r ActionReferencedStepOutputExists) Lint(
 
 	compliant := true
 
-	found := regexpStepOutput.FindAllSubmatch(actionInstance.Raw, -1)
+	found := yamlpos.FindAll(regexpStepOutput, actionInstance.Raw)
 	for _, foundStepOutput := range found {
-		stepName := string(foundStepOutput[1])
-		outputName := string(foundStepOutput[2])
+		stepName := string(foundStepOutput.Groups[1])
+		outputName := string(foundStepOutput.Groups[2])
 
 		if actionInstance.Runs == nil {
 			chErrors <- glitch.Glitch{
@@ -73,6 +74,7 @@ func (r ActionReferencedStepOutputExists) Lint(
 				ErrText:  fmt.Sprintf("calls a step output '%s' but 'runs' does not exist", stepName),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     foundStepOutput.Line,
 			}
 
 			compliant = false
@@ -80,7 +82,7 @@ func (r ActionReferencedStepOutputExists) Lint(
 			continue
 		}
 
-		step := actionInstance.Runs.GetStep(string(foundStepOutput[1]))
+		step := actionInstance.Runs.GetStep(string(foundStepOutput.Groups[1]))
 		if step == nil {
 			chErrors <- glitch.Glitch{
 				Path:     actionInstance.Path,
@@ -89,6 +91,7 @@ func (r ActionReferencedStepOutputExists) Lint(
 				ErrText:  fmt.Sprintf("calls a step '%s' output '%s' but step does not exist", stepName, outputName),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     foundStepOutput.Line,
 			}
 
 			compliant = false
@@ -115,6 +118,7 @@ func (r ActionReferencedStepOutputExists) Lint(
 					ErrText:  fmt.Sprintf("calls a step '%s' output '%s' that does not exist", stepName, outputName),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     foundStepOutput.Line,
 				}
 
 				compliant = false
@@ -146,6 +150,7 @@ func (r ActionReferencedStepOutputExists) Lint(
 				ErrText:  fmt.Sprintf("calls a step '%s' output '%s' on action that does not exist", stepName, outputName),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     foundStepOutput.Line,
 			}
 
 			compliant = false
@@ -176,6 +181,7 @@ func (r ActionReferencedStepOutputExists) Lint(
 				ErrText:  fmt.Sprintf("calls step '%s' output '%s' on action and that output does not exist", stepName, outputName),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     foundStepOutput.Line,
 			}
 
 			compliant = false

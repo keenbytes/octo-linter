@@ -8,6 +8,7 @@ import (
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 // ReferencedInputExists scans the code for all input references and verifies that each has been previously defined.
@@ -114,16 +115,18 @@ func (r ReferencedInputExists) processAction(
 ) bool {
 	foundNotCompliant := false
 
-	found := regexpRefInput.FindAllSubmatch(actionInstance.Raw, -1)
+	found := yamlpos.FindAll(regexpRefInput, actionInstance.Raw)
 	for _, refInput := range found {
-		if actionInstance.Inputs == nil || actionInstance.Inputs[string(refInput[1])] == nil {
+		if actionInstance.Inputs == nil ||
+			actionInstance.Inputs[string(refInput.Groups[1])] == nil {
 			chErrors <- glitch.Glitch{
 				Path:     actionInstance.Path,
 				Name:     actionInstance.DirName,
 				Type:     rule.DotGithubFileTypeAction,
-				ErrText:  fmt.Sprintf("calls an input '%s' that does not exist", string(refInput[1])),
+				ErrText:  fmt.Sprintf("calls an input '%s' that does not exist", string(refInput.Groups[1])),
 				RuleName: r.ConfigName(rule.DotGithubFileTypeAction),
 				IsError:  false,
+				Line:     refInput.Line,
 			}
 
 			foundNotCompliant = true
@@ -139,20 +142,20 @@ func (r ReferencedInputExists) processWorkflow(
 ) bool {
 	foundNotCompliant := false
 
-	found := regexpRefInput.FindAllSubmatch(workflowInstance.Raw, -1)
+	found := yamlpos.FindAll(regexpRefInput, workflowInstance.Raw)
 	for _, refInput := range found {
 		notInInputs := true
 
 		if workflowInstance.On != nil {
 			if workflowInstance.On.WorkflowCall != nil &&
 				workflowInstance.On.WorkflowCall.Inputs != nil &&
-				workflowInstance.On.WorkflowCall.Inputs[string(refInput[1])] != nil {
+				workflowInstance.On.WorkflowCall.Inputs[string(refInput.Groups[1])] != nil {
 				notInInputs = false
 			}
 
 			if workflowInstance.On.WorkflowDispatch != nil &&
 				workflowInstance.On.WorkflowDispatch.Inputs != nil &&
-				workflowInstance.On.WorkflowDispatch.Inputs[string(refInput[1])] != nil {
+				workflowInstance.On.WorkflowDispatch.Inputs[string(refInput.Groups[1])] != nil {
 				notInInputs = false
 			}
 		}
@@ -165,9 +168,10 @@ func (r ReferencedInputExists) processWorkflow(
 			Path:     workflowInstance.Path,
 			Name:     workflowInstance.DisplayName,
 			Type:     rule.DotGithubFileTypeWorkflow,
-			ErrText:  fmt.Sprintf("calls an input '%s' that does not exist", string(refInput[1])),
+			ErrText:  fmt.Sprintf("calls an input '%s' that does not exist", string(refInput.Groups[1])),
 			RuleName: r.ConfigName(rule.DotGithubFileTypeWorkflow),
 			IsError:  false,
+			Line:     refInput.Line,
 		}
 
 		foundNotCompliant = true

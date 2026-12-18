@@ -80,11 +80,11 @@ func (r Source) Lint(
 	}
 
 	var (
-		steps     []*step.Step
-		msgPrefix map[int]string
-		fileType  int
-		filePath  string
-		fileName  string
+		steps    []*step.Step
+		refs     []stepRef
+		fileType int
+		filePath string
+		fileName string
 	)
 
 	if file.GetType() == rule.DotGithubFileTypeAction {
@@ -97,7 +97,7 @@ func (r Source) Lint(
 			return true, nil
 		}
 
-		steps, msgPrefix, fileType, filePath, fileName = getStepsFromAction(actionInstance)
+		steps, refs, fileType, filePath, fileName = getStepsFromAction(actionInstance)
 	}
 
 	if file.GetType() == rule.DotGithubFileTypeWorkflow {
@@ -110,10 +110,10 @@ func (r Source) Lint(
 			return true, nil
 		}
 
-		steps, msgPrefix, fileType, filePath, fileName = getStepsFromWorkflow(workflowInstance)
+		steps, refs, fileType, filePath, fileName = getStepsFromWorkflow(workflowInstance)
 	}
 
-	compliant := r.processSteps(steps, msgPrefix, fileType, filePath, fileName, chErrors, confValue)
+	compliant := r.processSteps(steps, refs, fileType, filePath, fileName, chErrors, confValue)
 
 	return compliant, nil
 }
@@ -121,25 +121,17 @@ func (r Source) Lint(
 //nolint:funlen
 func (r Source) processSteps(
 	steps []*step.Step,
-	msgPrefix map[int]string,
+	refs []stepRef,
 	fileType int,
 	filePath string,
 	fileName string,
 	chErrors chan<- glitch.Glitch,
 	confValue string,
 ) bool {
-	var errPrefix string
-	if fileType == rule.DotGithubFileTypeAction {
-		errPrefix = msgPrefix[0]
-	}
-
 	compliant := true
 
 	for stepIdx, step := range steps {
-		newErrPrefix, ok := msgPrefix[stepIdx]
-		if ok {
-			errPrefix = newErrPrefix
-		}
+		errPrefix := refs[stepIdx].prefix
 
 		if step.Uses == "" {
 			continue
@@ -156,11 +148,12 @@ func (r Source) processSteps(
 				ErrText: fmt.Sprintf(
 					"%sstep %d calls action '%s' that is not a valid local path",
 					errPrefix,
-					stepIdx+1,
+					refs[stepIdx].number,
 					step.Uses,
 				),
 				RuleName: r.ConfigName(fileType),
 				IsError:  false,
+				Line:     refs[stepIdx].line("uses"),
 			}
 
 			compliant = false
@@ -174,11 +167,12 @@ func (r Source) processSteps(
 				ErrText: fmt.Sprintf(
 					"%sstep %d calls action '%s' that is not external",
 					errPrefix,
-					stepIdx+1,
+					refs[stepIdx].number,
 					step.Uses,
 				),
 				RuleName: r.ConfigName(fileType),
 				IsError:  false,
+				Line:     refs[stepIdx].line("uses"),
 			}
 
 			compliant = false
@@ -192,11 +186,12 @@ func (r Source) processSteps(
 				ErrText: fmt.Sprintf(
 					"%sstep %d calls action '%s' that is neither external nor local",
 					errPrefix,
-					stepIdx+1,
+					refs[stepIdx].number,
 					step.Uses,
 				),
 				RuleName: r.ConfigName(fileType),
 				IsError:  false,
+				Line:     refs[stepIdx].line("uses"),
 			}
 
 			compliant = false

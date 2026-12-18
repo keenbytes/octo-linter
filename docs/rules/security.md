@@ -28,6 +28,7 @@ rules:
     workflow_privileged_trigger_no_pr_code_run: true
     workflow_on_workflow_run_no_pr_code_run: true
     workflow_privileged_trigger_no_artifact_in_github_env: true
+    workflow_untrusted_trigger_no_self_hosted_runner: false
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
@@ -58,6 +59,7 @@ a warning.
 |workflow_privileged_trigger_no_pr_code_run|Checks for jobs in workflows triggered by `pull_request_target` or `issue_comment`, which have the repository's secrets and write permissions also for pull requests from forks, that check out the code of a pull request and then run it. See [below](#running-code-from-pull-requests).|`bool`|
 |workflow_on_workflow_run_no_pr_code_run|Checks for jobs in workflows triggered by `workflow_run` after a workflow that runs for pull requests, which have the repository's secrets and write permissions, that check out the code of the triggering workflow run and then run it. See [below](#running-code-from-pull-requests-after-workflow_run).|`bool`|
 |workflow_privileged_trigger_no_artifact_in_github_env|Checks for jobs in workflows triggered by `pull_request_target`, `issue_comment` or `workflow_run` after a workflow that runs for pull requests, that download an artifact and write data read from a file to `GITHUB_ENV` or `GITHUB_PATH`. See [below](#artifacts-in-github_env).|`bool`|
+|workflow_untrusted_trigger_no_self_hosted_runner|Checks for jobs on self-hosted runners in workflows triggered by pull requests and comments, which anyone can make in a public repository. Disabled by default. See [below](#self-hosted-runners).|`bool` or `[]string`|
 
 ### workflow_permissions_required
 
@@ -325,4 +327,34 @@ Limitations:
   e.g. `$(cat .nvmrc)`, is reported too. Read such files before downloading the artifact.
 * Other ways of checking the data, e.g. `case` or a separate script, are not recognised.
 * Artifacts used in `GITHUB_OUTPUT` and then in `${{ }}` are not followed.
+
+### Self-hosted runners
+
+A GitHub-hosted runner is a new virtual machine for each job. A self-hosted runner usually stays after the job, and
+has access to an internal network. In a public repository, anyone can open a pull request from a fork or write
+a comment, so a workflow triggered by them runs code from anyone on the runner. The code can stay on the runner and
+read the secrets of the next jobs, or attack the internal network. GitHub recommends not to use self-hosted runners
+in public repositories.
+
+The rule reports jobs on self-hosted runners in workflows triggered by `pull_request`, `pull_request_review`,
+`pull_request_review_comment`, `pull_request_target`, `issue_comment`, or `workflow_run` after a workflow that runs
+for pull requests. `workflow_dispatch` is not reported, as only people with write access can run it.
+
+A runner is self-hosted when `runs-on` has the `self-hosted` label, which every self-hosted runner has, also in
+`labels` of a map or in the values of a matrix variable, e.g. `runs-on: ${{ matrix.os }}`. A list adds the labels
+and the groups of your runners, as `runs-on: [linux, gpu]` or `runs-on: { group: build-runners }` can be used
+without `self-hosted`:
+
+```yaml
+workflow_untrusted_trigger_no_self_hosted_runner: true                       # the 'self-hosted' label
+workflow_untrusted_trigger_no_self_hosted_runner: ['gpu', 'build-runners']   # ... and these labels and groups
+```
+
+The linter does not know whether the repository is public. In a private repository only people with access to it
+can open pull requests and comment, and workflows from forks do not run by default, so self-hosted runners on these
+events are common and safe there. That is why the rule is disabled (`false`) in the default configuration: enable
+it in public repositories.
+
+Self-hosted runners that are created for each job and removed after it, e.g. with Actions Runner Controller in
+ephemeral mode, have the same labels and are reported too.
 

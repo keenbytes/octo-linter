@@ -133,7 +133,7 @@ func (r WorkflowPullRequestCodeRun) Lint(
 			continue
 		}
 
-		message := pullRequestCodeRunMessage(
+		message, checkoutIndex := pullRequestCodeRunMessage(
 			job.Steps,
 			[]map[string]string{workflowInstance.Env, job.Env},
 			regexpPullRequestRef,
@@ -159,6 +159,7 @@ func (r WorkflowPullRequestCodeRun) Lint(
 			),
 			RuleName: r.ConfigName(rule.DotGithubFileTypeWorkflow),
 			IsError:  false,
+			Line:     workflowInstance.Line("jobs", jobName, "steps", checkoutIndex),
 		}
 	}
 
@@ -173,8 +174,9 @@ func pullRequestCodeRunMessage(
 	env []map[string]string,
 	refs *regexp.Regexp,
 	source string,
-) string {
+) (string, int) {
 	checkoutLabel := ""
+	checkoutIndex := 0
 
 	for index, stepInstance := range steps {
 		if stepInstance == nil {
@@ -190,10 +192,11 @@ func pullRequestCodeRunMessage(
 			}
 
 			if runsAfter {
-				return label + " checks out the code of " + source + " and runs it"
+				return label + " checks out the code of " + source + " and runs it", index
 			}
 
 			checkoutLabel = label
+			checkoutIndex = index
 
 			continue
 		}
@@ -204,11 +207,11 @@ func pullRequestCodeRunMessage(
 				checkoutLabel,
 				source,
 				label,
-			)
+			), checkoutIndex
 		}
 	}
 
-	return ""
+	return "", 0
 }
 
 // checksOutPullRequest returns whether the step checks out the code of a pull request and, for a script, whether

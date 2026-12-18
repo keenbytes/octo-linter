@@ -19,6 +19,16 @@ type Job struct {
 	// passed to a called (reusable) workflow.
 	Secrets  any       `yaml:"secrets"`
 	Defaults *Defaults `yaml:"defaults"`
+	// TimeoutMinutes is nil when the field is absent, a number, or a string with an expression.
+	TimeoutMinutes any       `yaml:"timeout-minutes"`
+	Strategy       *Strategy `yaml:"strategy"`
+}
+
+// Strategy represents the 'strategy' of a job.
+type Strategy struct {
+	// Matrix is a map of the names of the variables to lists of values, with optional 'include' and 'exclude' lists
+	// of maps, or a string with an expression.
+	Matrix any `yaml:"matrix"`
 }
 
 // SetParentType sets parent type for all the steps.
