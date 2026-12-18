@@ -126,6 +126,7 @@ func (r WorkflowSelfHostedRunner) Lint(
 			),
 			RuleName: r.ConfigName(0),
 			IsError:  false,
+			Line:     workflowInstance.Line("jobs", jobName, "runs-on"),
 		}
 	}
 

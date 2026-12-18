@@ -73,7 +73,7 @@ func TestWorkflowNotCompliant(t *testing.T) {
 			}
 		}
 
-		ruletest.Workflow(d, "naming-workflow", fn)
+		ruletest.Workflow(d, "naming-workflow.yml", fn)
 	}
 }
 

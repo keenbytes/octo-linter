@@ -69,6 +69,7 @@ func (r WorkflowUsesOrRunsOn) Lint(
 				ErrText:  fmt.Sprintf("job '%s' should have either 'uses' or 'runs-on' field", jobName),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     workflowInstance.Line("jobs", jobName),
 			}
 
 			compliant = false
@@ -84,6 +85,7 @@ func (r WorkflowUsesOrRunsOn) Lint(
 					ErrText:  fmt.Sprintf("job '%s' should have either 'uses' or 'runs-on' field", jobName),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("jobs", jobName, "runs-on"),
 				}
 
 				compliant = false

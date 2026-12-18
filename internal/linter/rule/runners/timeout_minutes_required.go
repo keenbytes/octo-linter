@@ -69,7 +69,11 @@ func (r TimeoutMinutesRequired) Lint(
 	sort.Strings(jobNames)
 
 	messages := []string{}
+	// lines are the lines of the messages: of 'timeout-minutes', or of the job without it that comes first in the
+	// file.
+	lines := []int{}
 	missing := []string{}
+	firstMissingLine := 0
 
 	for _, jobName := range jobNames {
 		job := workflowInstance.Jobs[jobName]
@@ -78,6 +82,11 @@ func (r TimeoutMinutesRequired) Lint(
 		}
 
 		if job.TimeoutMinutes == nil {
+			line := workflowInstance.Line("jobs", jobName)
+			if line > 0 && (firstMissingLine == 0 || line < firstMissingLine) {
+				firstMissingLine = line
+			}
+
 			missing = append(missing, "'"+jobName+"'")
 
 			continue
@@ -92,6 +101,8 @@ func (r TimeoutMinutesRequired) Lint(
 				minutes,
 				maxMinutes,
 			))
+
+			lines = append(lines, workflowInstance.Line("jobs", jobName, "timeout-minutes"))
 		}
 	}
 
@@ -108,9 +119,11 @@ func (r TimeoutMinutesRequired) Lint(
 		messages = append([]string{
 			subject + " 'timeout-minutes' set, as a job that hangs runs for 6 hours by default",
 		}, messages...)
+
+		lines = append([]int{firstMissingLine}, lines...)
 	}
 
-	for _, message := range messages {
+	for index, message := range messages {
 		chErrors <- glitch.Glitch{
 			Path:     workflowInstance.Path,
 			Name:     workflowInstance.DisplayName,
@@ -118,6 +131,7 @@ func (r TimeoutMinutesRequired) Lint(
 			ErrText:  message,
 			RuleName: r.ConfigName(0),
 			IsError:  false,
+			Line:     lines[index],
 		}
 	}
 

@@ -142,6 +142,7 @@ func (r Action) Lint(
 						ErrText:  fmt.Sprintf("input '%s' does not have a required %s", inputName, field),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     actionInstance.Line("inputs", inputName),
 					}
 
 					compliant = false
@@ -164,6 +165,7 @@ func (r Action) Lint(
 						ErrText:  fmt.Sprintf("output '%s' does not have a required %s", outputName, field),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     actionInstance.Line("outputs", outputName),
 					}
 
 					compliant = false

@@ -56,7 +56,7 @@ func TestWorkflowNeedsWithExistingJobsNotCompliant(t *testing.T) {
 		}
 	}
 
-	ruletest.Action(d, "dependencies-workflow-needs-with-existing-jobs", fn)
+	ruletest.Workflow(d, "dependencies-workflow-needs-with-existing-jobs.yml", fn)
 }
 
 func TestWorkflowNeedsWithExistingJobsCompliant(t *testing.T) {

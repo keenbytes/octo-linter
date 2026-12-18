@@ -118,7 +118,10 @@ func (r Workflow) Lint(
 					ErrText:  fmt.Sprintf("env '%s' must be %s", envName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("env", envName),
 				}
+
+				compliant = false
 			}
 		}
 	case WorkflowFieldJobEnv:
@@ -141,7 +144,10 @@ func (r Workflow) Lint(
 						ErrText:  fmt.Sprintf("job '%s' env '%s' must be %s", jobName, envName, confValue),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     workflowInstance.Line("jobs", jobName, "env", envName),
 					}
+
+					compliant = false
 				}
 			}
 		}
@@ -159,9 +165,10 @@ func (r Workflow) Lint(
 							Path:     workflowInstance.Path,
 							Name:     workflowInstance.DisplayName,
 							Type:     rule.DotGithubFileTypeWorkflow,
-							ErrText:  fmt.Sprintf("job '%s' step %d env '%s' must be %s", jobName, stepIdx, envName, confValue),
+							ErrText:  fmt.Sprintf("job '%s', step %d env '%s' must be %s", jobName, stepIdx+1, envName, confValue),
 							RuleName: r.ConfigName(0),
 							IsError:  false,
+							Line:     workflowInstance.Line("jobs", jobName, "steps", stepIdx, "env", envName),
 						}
 
 						compliant = false
@@ -209,9 +216,10 @@ func (r Workflow) Lint(
 					Path:     workflowInstance.Path,
 					Name:     workflowInstance.DisplayName,
 					Type:     rule.DotGithubFileTypeWorkflow,
-					ErrText:  fmt.Sprintf("call input '%s' name must be %s", inputName, confValue),
+					ErrText:  fmt.Sprintf("dispatch input '%s' name must be %s", inputName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("on", "workflow_dispatch", "inputs", inputName),
 				}
 
 				compliant = false
@@ -231,9 +239,10 @@ func (r Workflow) Lint(
 					Path:     workflowInstance.Path,
 					Name:     workflowInstance.DisplayName,
 					Type:     rule.DotGithubFileTypeWorkflow,
-					ErrText:  fmt.Sprintf("dispatch input '%s' name must be %s", inputName, confValue),
+					ErrText:  fmt.Sprintf("call input '%s' name must be %s", inputName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("on", "workflow_call", "inputs", inputName),
 				}
 
 				compliant = false
@@ -254,6 +263,7 @@ func (r Workflow) Lint(
 					ErrText:  fmt.Sprintf("job '%s' name must be %s", jobName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("jobs", jobName),
 				}
 
 				compliant = false

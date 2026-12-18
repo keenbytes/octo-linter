@@ -45,7 +45,7 @@ func (r WorkflowNeedsWithExistingJobs) Lint(
 		return false, errValueNotBool
 	}
 
-	if file.GetType() != rule.DotGithubFileTypeWorkflow || confValue {
+	if file.GetType() != rule.DotGithubFileTypeWorkflow || !confValue {
 		return true, nil
 	}
 
@@ -93,6 +93,7 @@ func (r WorkflowNeedsWithExistingJobs) processJobNeeds(
 			ErrText:  fmt.Sprintf("job '%s' has non-existing job '%s' in 'needs' field", jobName, needsStr),
 			RuleName: r.ConfigName(0),
 			IsError:  false,
+			Line:     workflowInstance.Line("jobs", jobName, "needs"),
 		}
 
 		return true
@@ -105,14 +106,10 @@ func (r WorkflowNeedsWithExistingJobs) processJobNeeds(
 
 	foundNotCompliant := false
 
-	for _, neededJobInterface := range needsList {
+	for neededIndex, neededJobInterface := range needsList {
 		neededJob, ok := neededJobInterface.(string)
-		if !ok {
-			return false
-		}
-
-		if workflowInstance.Jobs[neededJob] != nil {
-			return false
+		if !ok || workflowInstance.Jobs[neededJob] != nil {
+			continue
 		}
 
 		chErrors <- glitch.Glitch{
@@ -122,6 +119,7 @@ func (r WorkflowNeedsWithExistingJobs) processJobNeeds(
 			ErrText:  fmt.Sprintf("job '%s' has non-existing job '%s' in 'needs' field", jobName, neededJob),
 			RuleName: r.ConfigName(0),
 			IsError:  false,
+			Line:     workflowInstance.Line("jobs", jobName, "needs", neededIndex),
 		}
 
 		foundNotCompliant = true

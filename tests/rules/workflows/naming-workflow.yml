@@ -31,7 +31,7 @@ env:
   InvalidEnv: value2
   VALID_ALL_CAPS_ENV: value
 jobs:
-  job1:
+  JOB_1:
     runs-on: ubuntu-22.04
     env:
       invalid-env-1: value1
@@ -42,9 +42,9 @@ jobs:
           InvalidEnv1: value
         run: |
           echo "${{ env.InvalidVar1 }}"
-          echo "${{ var.invalid-var }}"
-          echo "${{ var.VALID_ALL_CAPS_VARIABLE }}"
-  job2:
+          echo "${{ vars.VALID_VAR }}"
+          echo "${{ vars.VALID_ALL_CAPS_VARIABLE }}"
+  jobTwo:
     runs-on: ubuntu-22.04
     env:
       invalidEnv1: value1
@@ -55,5 +55,5 @@ jobs:
           invalid-env: value1
         run: |
           echo "Hello!"
-          echo "${{ var.InvalidVar }}"
-          echo "${{ var.VALID_ALL_CAPS_VARIABLE }}"
+          echo "${{ vars.InvalidVar }}"
+          echo "${{ vars.VALID_ALL_CAPS_VARIABLE }}"

@@ -98,7 +98,7 @@ func (r WorkflowRunCodeRun) Lint(
 			continue
 		}
 
-		message := pullRequestCodeRunMessage(
+		message, checkoutIndex := pullRequestCodeRunMessage(
 			job.Steps,
 			[]map[string]string{workflowInstance.Env, job.Env},
 			regexpWorkflowRunRef,
@@ -124,6 +124,7 @@ func (r WorkflowRunCodeRun) Lint(
 			),
 			RuleName: r.ConfigName(rule.DotGithubFileTypeWorkflow),
 			IsError:  false,
+			Line:     workflowInstance.Line("jobs", jobName, "steps", checkoutIndex),
 		}
 	}
 

@@ -146,6 +146,7 @@ func (r Workflow) Lint(
 						ErrText:  fmt.Sprintf("dispatch input '%s' does not have a required %s", inputName, field),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     workflowInstance.Line("on", "workflow_dispatch", "inputs", inputName),
 					}
 
 					compliant = false
@@ -174,6 +175,7 @@ func (r Workflow) Lint(
 						ErrText:  fmt.Sprintf("call input '%s' does not have a required %s", inputName, field),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     workflowInstance.Line("on", "workflow_call", "inputs", inputName),
 					}
 
 					compliant = false

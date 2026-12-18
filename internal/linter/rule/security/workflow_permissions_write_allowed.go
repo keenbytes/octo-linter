@@ -2,6 +2,7 @@ package security
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -76,6 +77,7 @@ func (r WorkflowPermissionsWriteAllowed) Lint(
 		workflowInstance.Permissions,
 		allowed.union(workflowKeys...),
 		"workflow",
+		[]any{"permissions"},
 		chErrors,
 	)
 
@@ -105,6 +107,7 @@ func (r WorkflowPermissionsWriteAllowed) Lint(
 			job.Permissions,
 			jobAllowed,
 			fmt.Sprintf("job '%s'", jobName),
+			[]any{"jobs", jobName, "permissions"},
 			chErrors,
 		)
 		if !jobCompliant {
@@ -120,6 +123,7 @@ func (r WorkflowPermissionsWriteAllowed) lintPermissions(
 	permissions any,
 	allowed map[string]struct{},
 	subject string,
+	permissionsPath []any,
 	chErrors chan<- glitch.Glitch,
 ) bool {
 	scopes, isWriteAll := writeScopes(permissions)
@@ -128,6 +132,7 @@ func (r WorkflowPermissionsWriteAllowed) lintPermissions(
 		r.report(
 			workflowInstance,
 			subject+" should not use 'permissions: write-all'; list only the scopes it needs",
+			workflowInstance.Line(permissionsPath...),
 			chErrors,
 		)
 
@@ -144,6 +149,7 @@ func (r WorkflowPermissionsWriteAllowed) lintPermissions(
 		r.report(
 			workflowInstance,
 			fmt.Sprintf("%s has '%s: write', which is not allowed", subject, scope),
+			workflowInstance.Line(append(slices.Clone(permissionsPath), scope)...),
 			chErrors,
 		)
 
@@ -156,6 +162,7 @@ func (r WorkflowPermissionsWriteAllowed) lintPermissions(
 func (r WorkflowPermissionsWriteAllowed) report(
 	workflowInstance *workflow.Workflow,
 	errText string,
+	line int,
 	chErrors chan<- glitch.Glitch,
 ) {
 	chErrors <- glitch.Glitch{
@@ -165,6 +172,7 @@ func (r WorkflowPermissionsWriteAllowed) report(
 		ErrText:  errText,
 		RuleName: r.ConfigName(0),
 		IsError:  false,
+		Line:     line,
 	}
 }
 

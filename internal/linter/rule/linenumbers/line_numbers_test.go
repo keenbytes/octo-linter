@@ -8,9 +8,11 @@ import (
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/linter/rule/dependencies"
+	"octo-linter/internal/linter/rule/naming"
 	"octo-linter/internal/linter/rule/refvars"
 	"octo-linter/internal/linter/rule/runners"
 	"octo-linter/internal/linter/rule/security"
+	"octo-linter/internal/linter/rule/usedactions"
 	"octo-linter/internal/linter/ruletest"
 )
 
@@ -97,6 +99,60 @@ func TestLineNumbers(t *testing.T) {
 			action:   "",
 			message:  "shell 'bash -x {0}'",
 			want:     68,
+		},
+		{
+			name:     "job in a list in 'needs'",
+			rule:     dependencies.WorkflowNeedsWithExistingJobs{},
+			conf:     true,
+			workflow: "dependencies-workflow-needs-with-existing-jobs.yml",
+			action:   "",
+			message:  "non-existing-job4",
+			want:     8,
+		},
+		{
+			name:     "'uses' of a step",
+			rule:     usedactions.MustBePinned{FileTypeRequired: "workflow"},
+			conf:     "sha",
+			workflow: "usedactions-pinned.yml",
+			action:   "",
+			message:  "golangci/golangci-lint-action@v6",
+			want:     14,
+		},
+		{
+			name:     "input in 'with' of a step",
+			rule:     usedactions.ValidInputs{FileTypeRequired: "workflow"},
+			conf:     true,
+			workflow: "usedactions-valid-inputs.yml",
+			action:   "",
+			message:  "step 3 called action non-existing input",
+			want:     17,
+		},
+		{
+			name:     "scope in 'permissions' of a job",
+			rule:     security.WorkflowPermissionsWriteAllowed{},
+			conf:     []any{"pull-requests"},
+			workflow: "security-permissions-write.yml",
+			action:   "",
+			message:  "'id-token: write'",
+			want:     18,
+		},
+		{
+			name:     "step that checks out the code of a pull request",
+			rule:     security.WorkflowPullRequestCodeRun{},
+			conf:     true,
+			workflow: "security-pr-code-run-target.yml",
+			action:   "",
+			message:  "job 'checkout-head-sha'",
+			want:     11,
+		},
+		{
+			name:     "input name of an action",
+			rule:     naming.Action{Field: naming.ActionFieldInputName},
+			conf:     "dash-case",
+			workflow: "",
+			action:   "naming-action",
+			message:  "input 'INVALID_INPUT_4'",
+			want:     8,
 		},
 	}
 

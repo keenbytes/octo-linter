@@ -25,6 +25,6 @@ runs:
         invalid-key: some-value
         VALID_KEY: value
       run: |
-        echo "${{ var.InvalidRefValue }}"
-        echo "${{ var.invalid-ref-value }}"
-        echo "${{ var.ALL_CAPS_ONE_WHICH_IS_VALID }}"
+        echo "${{ vars.InvalidRefValue }}"
+        echo "${{ vars.invalid-ref-value }}"
+        echo "${{ vars.ALL_CAPS_ONE_WHICH_IS_VALID }}"

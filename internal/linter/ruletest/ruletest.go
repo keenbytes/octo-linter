@@ -148,7 +148,8 @@ func Action(
 ) {
 	actionFile, ok := dotGithub.Actions[actionToTest]
 	if !ok {
-		return
+		// A test of a missing fixture would pass without checking anything.
+		panic("no action fixture " + actionToTest)
 	}
 
 	log.Printf("running test on action %s...", actionToTest)
@@ -163,7 +164,8 @@ func Workflow(
 ) {
 	workflowFile, ok := dotGithub.Workflows[workflowToTest]
 	if !ok {
-		return
+		// A test of a missing fixture would pass without checking anything.
+		panic("no workflow fixture " + workflowToTest)
 	}
 
 	log.Printf("running test on workflow %s...", workflowToTest)

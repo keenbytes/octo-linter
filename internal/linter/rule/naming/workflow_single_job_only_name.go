@@ -71,6 +71,7 @@ func (r WorkflowSingleJobOnlyName) Lint(
 				ErrText:  fmt.Sprintf("has only one job and it should be called '%s'", confValue),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     workflowInstance.Line("jobs", jobName),
 			}
 
 			return false, nil

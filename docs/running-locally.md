@@ -25,7 +25,7 @@ Use `-p` argument to point to `.github` directories.  The tool will search for a
 directory, where each action is in its own sub-directory and its filename is either `action.yaml` or
 `action.yml`.  And, it will search for workflows' `*.yml` and `*.yaml` files in `workflows` directory.
 
-Additionally, all the variable names (meaning `${{ var.NAME }}`) as well as secrets (`${{ secret.NAME }}`)
+Additionally, all the variable names (meaning `${{ vars.NAME }}`) as well as secrets (`${{ secrets.NAME }}`)
 in the workflow can be checked against a list of possible names.  Use `-z` and `-s` arguments with paths
 to files containing a list of possible variable or secret names, with names being separated by new line or
 space.  Check [Demo](demo.md) for a sample usage.

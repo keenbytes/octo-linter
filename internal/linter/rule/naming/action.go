@@ -101,6 +101,7 @@ func (r Action) Lint(
 					ErrText:  fmt.Sprintf("input '%s' must be %s", inputName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     actionInstance.Line("inputs", inputName),
 				}
 
 				compliant = false
@@ -117,6 +118,7 @@ func (r Action) Lint(
 					ErrText:  fmt.Sprintf("output '%s' must be %s", outputName, confValue),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     actionInstance.Line("outputs", outputName),
 				}
 
 				compliant = false
@@ -165,9 +167,10 @@ func (r Action) Lint(
 						Path:     actionInstance.Path,
 						Name:     actionInstance.DirName,
 						Type:     rule.DotGithubFileTypeAction,
-						ErrText:  fmt.Sprintf("step %d env '%s' must be %s", stepIdx, envName, confValue),
+						ErrText:  fmt.Sprintf("step %d env '%s' must be %s", stepIdx+1, envName, confValue),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     actionInstance.Line("runs", "steps", stepIdx, "env", envName),
 					}
 
 					compliant = false
