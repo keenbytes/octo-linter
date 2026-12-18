@@ -304,7 +304,7 @@ func createInitCommand() *cobra.Command {
 }
 
 func versionHandler(_ context.Context) int {
-	_, _ = fmt.Fprintf(os.Stdout, VERSION+"\n")
+	_, _ = fmt.Fprintln(os.Stdout, VERSION)
 
 	return ExitOK
 }

@@ -1,0 +1,9 @@
+# Files that are not needed to build the binary.
+.git
+.github
+docs
+example
+scripts
+tests
+*.md
+*.png

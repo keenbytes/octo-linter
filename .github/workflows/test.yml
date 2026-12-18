@@ -126,3 +126,60 @@ jobs:
             echo "!!! the action should fail on errors, pass on warnings, and fail on warnings with fail-on-warnings"
             exit 1
           fi
+
+  image:
+    name: Build the image
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      # The same build as on a release, without pushing the image, so that a broken Dockerfile shows up in a pull
+      # request.
+      - name: Build for all platforms
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        with:
+          context: .
+          push: false
+          platforms: linux/amd64,linux/arm64
+          build-args: |
+            VERSION=v0.0.0-test
+
+      - name: Build for the runner
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          build-args: |
+            VERSION=v0.0.0-test
+          tags: octo-linter:test
+
+      - name: Run the image
+        run: |
+          set +e
+          version=$(docker run --rm octo-linter:test version)
+          if [[ "$version" != "0.0.0-test" ]]; then
+            echo "!!! the image should show the version given when building it, and not '$version'"
+            exit 1
+          fi
+
+          docker run --rm -v "$PWD/tests/all-valid:/dot-github" octo-linter:test lint -p /dot-github
+          if [[ $? != 0 ]]; then
+            echo "!!! the image should return exit code 0 for valid .github directory"
+            exit 1
+          fi
+
+          docker run --rm -v "$PWD/tests/rules:/dot-github" octo-linter:test lint -p /dot-github > /dev/null 2>&1
+          if [[ $? != 1 ]]; then
+            echo "!!! the image should return exit code 1 for .github directory with errors"
+            exit 1
+          fi
+
+          # The action runs the linter with /bin/sh.
+          docker run --rm --entrypoint /bin/sh octo-linter:test -c 'echo shell works'

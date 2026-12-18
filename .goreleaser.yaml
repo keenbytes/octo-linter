@@ -20,6 +20,9 @@ builds:
       - arm64
     main: ./cmd/octo-linter
     binary: octo-linter
+    # Sets the version shown by 'octo-linter version' to the tag.
+    ldflags:
+      - -s -w -X main.VERSION={{ .Version }}
 
 checksum:
   name_template: 'checksums.txt'
