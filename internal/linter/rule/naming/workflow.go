@@ -8,6 +8,7 @@ import (
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 // Workflow checks if the specified workflow field adheres to the selected naming convention.
@@ -176,17 +177,18 @@ func (r Workflow) Lint(
 				continue
 			}
 
-			found := re.FindAllSubmatch(workflowInstance.Raw, -1)
+			found := yamlpos.FindAll(re, workflowInstance.Raw)
 			for _, refVar := range found {
-				m := casematch.Match(string(refVar[1]), confValue)
+				m := casematch.Match(string(refVar.Groups[1]), confValue)
 				if !m {
 					chErrors <- glitch.Glitch{
 						Path:     workflowInstance.Path,
 						Name:     workflowInstance.DisplayName,
 						Type:     rule.DotGithubFileTypeWorkflow,
-						ErrText:  fmt.Sprintf("calls a variable '%s' that must be %s", string(refVar[1]), confValue),
+						ErrText:  fmt.Sprintf("calls a variable '%s' that must be %s", string(refVar.Groups[1]), confValue),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     refVar.Line,
 					}
 
 					compliant = false

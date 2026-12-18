@@ -73,7 +73,30 @@ func Lint(
 	file dotgithub.File,
 	dotGithub *dotgithub.DotGithub,
 ) (bool, []string, error) {
-	ruleErrors := []string{}
+	compliant, glitches, err := LintGlitches(timeout, rule, conf, file, dotGithub)
+
+	ruleErrors := make([]string, 0, len(glitches))
+	for _, glitchInstance := range glitches {
+		ruleErrors = append(ruleErrors, fmt.Sprintf(
+			"%s %s: %s",
+			glitchInstance.Path,
+			glitchInstance.RuleName,
+			glitchInstance.ErrText,
+		))
+	}
+
+	return compliant, ruleErrors, err
+}
+
+// LintGlitches works as Lint, but returns the findings themselves, e.g. to check their lines.
+func LintGlitches(
+	timeout int,
+	rule rule.Rule,
+	conf any,
+	file dotgithub.File,
+	dotGithub *dotgithub.DotGithub,
+) (bool, []glitch.Glitch, error) {
+	glitches := []glitch.Glitch{}
 
 	type lintResult struct {
 		compliant bool
@@ -104,20 +127,14 @@ func Lint(
 	for {
 		select {
 		case <-timer.C:
-			return false, ruleErrors, errTimeout
+			return false, glitches, errTimeout
 		case glitchInstance, more := <-chErrors:
 			if more {
-				ruleError := fmt.Sprintf(
-					"%s %s: %s",
-					glitchInstance.Path,
-					glitchInstance.RuleName,
-					glitchInstance.ErrText,
-				)
-				ruleErrors = append(ruleErrors, ruleError)
+				glitches = append(glitches, glitchInstance)
 			} else {
 				res := <-chResult
 
-				return res.compliant, ruleErrors, res.err
+				return res.compliant, glitches, res.err
 			}
 		}
 	}

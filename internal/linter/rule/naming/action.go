@@ -8,6 +8,7 @@ import (
 	"octo-linter/internal/dotgithub"
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
+	"octo-linter/internal/yamlpos"
 )
 
 // Action checks if the specified action field adheres to the selected naming convention.
@@ -129,17 +130,18 @@ func (r Action) Lint(
 				continue
 			}
 
-			found := re.FindAllSubmatch(actionInstance.Raw, -1)
+			found := yamlpos.FindAll(re, actionInstance.Raw)
 			for _, refVar := range found {
-				m := casematch.Match(string(refVar[1]), confValue)
+				m := casematch.Match(string(refVar.Groups[1]), confValue)
 				if !m {
 					chErrors <- glitch.Glitch{
 						Path:     actionInstance.Path,
 						Name:     actionInstance.DirName,
 						Type:     rule.DotGithubFileTypeAction,
-						ErrText:  fmt.Sprintf("references a variable '%s' that must be %s", string(refVar[1]), confValue),
+						ErrText:  fmt.Sprintf("references a variable '%s' that must be %s", string(refVar.Groups[1]), confValue),
 						RuleName: r.ConfigName(0),
 						IsError:  false,
+						Line:     refVar.Line,
 					}
 
 					compliant = false

@@ -3,6 +3,8 @@ package yamlpos
 
 import (
 	"bytes"
+	"regexp"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -31,30 +33,58 @@ func Parse(raw []byte) *Index {
 // deepest node found, e.g. of the step when the step has no 'run'. It returns 0 when the first element
 // does not exist.
 func (i *Index) Line(path ...any) int {
-	if i == nil || i.root == nil {
-		return 0
+	_, line, _ := i.find(path)
+
+	return line
+}
+
+// LineInValue returns the line of a byte offset in the scalar value at the path, e.g. of a match in a 'run'
+// script. In a literal block scalar ('|'), which keeps the lines of the value, the line is exact. In other
+// styles, which can join lines, it is the line where the value starts. When the path does not lead to a
+// scalar, it works as Line.
+func (i *Index) LineInValue(offset int, path ...any) int {
+	node, line, complete := i.find(path)
+	if !complete || node.Kind != yaml.ScalarNode {
+		return line
 	}
 
-	node := i.root
-	line := 0
-
-	for _, element := range path {
-		node = resolveAlias(node)
-
-		next, nextLine := child(node, element)
-		if next == nil {
-			return line
-		}
-
-		node = next
-		line = nextLine
-	}
-
-	if len(path) == 0 {
+	if node.Style&yaml.LiteralStyle == 0 {
 		return node.Line
 	}
 
-	return line
+	// The line break at the end of the value does not start another line.
+	value := strings.TrimSuffix(node.Value, "\n")
+	offset = min(max(offset, 0), len(value))
+
+	// The value of a block scalar starts on the line after its indicator.
+	return node.Line + 1 + strings.Count(value[:offset], "\n")
+}
+
+// find returns the node at the path, the line of the deepest node found and whether the whole path was
+// found. For a mapping key the line is the line of the key.
+func (i *Index) find(path []any) (*yaml.Node, int, bool) {
+	if i == nil || i.root == nil {
+		return nil, 0, false
+	}
+
+	node := resolveAlias(i.root)
+	line := 0
+
+	if len(path) == 0 {
+		return node, node.Line, true
+	}
+
+	for _, element := range path {
+		next, nextLine := child(node, element)
+		if next == nil {
+			return node, line, false
+		}
+
+		node = resolveAlias(next)
+		line = nextLine
+	}
+
+	return node, line, true
 }
 
 func child(node *yaml.Node, element any) (*yaml.Node, int) {
@@ -96,4 +126,30 @@ func LineAtOffset(raw []byte, offset int) int {
 	}
 
 	return bytes.Count(raw[:offset], []byte("\n")) + 1
+}
+
+// Match is a match of a regular expression: its groups, as returned by regexp.Regexp.FindSubmatch, and the
+// line it starts on.
+type Match struct {
+	Groups [][]byte
+	Line   int
+}
+
+// FindAll returns all matches of a regular expression in raw, with their lines.
+func FindAll(re *regexp.Regexp, raw []byte) []Match {
+	indices := re.FindAllSubmatchIndex(raw, -1)
+	matches := make([]Match, 0, len(indices))
+
+	for _, index := range indices {
+		groups := make([][]byte, len(index)/2) //nolint:mnd
+		for group := range groups {
+			if index[2*group] >= 0 {
+				groups[group] = raw[index[2*group]:index[2*group+1]]
+			}
+		}
+
+		matches = append(matches, Match{Groups: groups, Line: LineAtOffset(raw, index[0])})
+	}
+
+	return matches
 }

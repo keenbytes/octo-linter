@@ -1,6 +1,9 @@
 package yamlpos
 
-import "testing"
+import (
+	"regexp"
+	"testing"
+)
 
 const testDocument = `name: test
 on: push
@@ -78,5 +81,79 @@ func TestLineAtOffset(t *testing.T) {
 		if got := LineAtOffset(raw, offset); got != want {
 			t.Errorf("LineAtOffset(%d) = %d, want %d", offset, got, want)
 		}
+	}
+}
+
+func TestFindAll(t *testing.T) {
+	t.Parallel()
+
+	raw := []byte("a: ${{ vars.ONE }}\nb: |\n  echo ${{ vars.TWO }} ${{ secrets.X }}\n")
+
+	matches := FindAll(regexp.MustCompile(`\${{ (vars|secrets)\.([A-Z]+) }}`), raw)
+	if len(matches) != 3 {
+		t.Fatalf("got %d matches, want 3", len(matches))
+	}
+
+	want := []struct {
+		name string
+		line int
+	}{{"ONE", 1}, {"TWO", 3}, {"X", 3}}
+
+	for i, match := range matches {
+		if string(match.Groups[2]) != want[i].name || match.Line != want[i].line {
+			t.Errorf("match %d = %s on line %d, want %s on line %d",
+				i, match.Groups[2], match.Line, want[i].name, want[i].line)
+		}
+	}
+
+	optional := FindAll(regexp.MustCompile(`a(b)?`), []byte("a"))
+	if len(optional) != 1 || optional[0].Groups[1] != nil {
+		t.Errorf("unmatched optional group should be nil: %v", optional)
+	}
+}
+
+func TestLineInValue(t *testing.T) {
+	t.Parallel()
+
+	index := Parse([]byte(`steps:
+  - run: |
+      echo one
+
+      echo "${{ inputs.x }}"
+  - run: echo "${{ inputs.y }}"
+  - run: >
+      folded
+      text
+`))
+
+	tests := []struct {
+		name   string
+		offset int
+		path   []any
+		want   int
+	}{
+		{"first line of literal", 0, []any{"steps", 0, "run"}, 3},
+		{"after empty line", len("echo one\n\n"), []any{"steps", 0, "run"}, 5},
+		{"offset past value", 1000, []any{"steps", 0, "run"}, 5},
+		{"plain value", 6, []any{"steps", 1, "run"}, 6},
+		{"folded value", 8, []any{"steps", 2, "run"}, 7},
+		{"missing field", 0, []any{"steps", 0, "uses"}, 2},
+		{"not a scalar", 0, []any{"steps", 0}, 2},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := index.LineInValue(test.offset, test.path...); got != test.want {
+				t.Errorf(
+					"LineInValue(%d, %v) = %d, want %d",
+					test.offset,
+					test.path,
+					got,
+					test.want,
+				)
+			}
+		})
 	}
 }

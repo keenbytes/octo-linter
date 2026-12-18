@@ -7,6 +7,7 @@ import (
 	"octo-linter/internal/linter/glitch"
 	"octo-linter/internal/linter/rule"
 	"octo-linter/internal/workflow"
+	"octo-linter/internal/yamlpos"
 )
 
 // WorkflowReferencedVariableExistsInFile checks if called variables and secrets exist.
@@ -64,31 +65,33 @@ func (r WorkflowReferencedVariableExistsInFile) Lint(
 			continue
 		}
 
-		found := re.FindAllSubmatch(workflowInstance.Raw, -1)
+		found := yamlpos.FindAll(re, workflowInstance.Raw)
 		for _, refVar := range found {
 			if varType == "vars" && len(dotGithub.Vars) > 0 &&
-				!dotGithub.IsVarExist(string(refVar[1])) {
+				!dotGithub.IsVarExist(string(refVar.Groups[1])) {
 				chErrors <- glitch.Glitch{
 					Path:     workflowInstance.Path,
 					Name:     workflowInstance.DisplayName,
 					Type:     rule.DotGithubFileTypeWorkflow,
-					ErrText:  fmt.Sprintf("calls a variable '%s' that does not exist in the vars file", string(refVar[1])),
+					ErrText:  fmt.Sprintf("calls a variable '%s' that does not exist in the vars file", string(refVar.Groups[1])),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     refVar.Line,
 				}
 
 				compliant = false
 			}
 
 			if varType == "secrets" && len(dotGithub.Secrets) > 0 &&
-				!dotGithub.IsSecretExist(string(refVar[1])) {
+				!dotGithub.IsSecretExist(string(refVar.Groups[1])) {
 				chErrors <- glitch.Glitch{
 					Path:     workflowInstance.Path,
 					Name:     workflowInstance.DisplayName,
 					Type:     rule.DotGithubFileTypeWorkflow,
-					ErrText:  fmt.Sprintf("calls a secret '%s' that does not exist in the secrets file", string(refVar[1])),
+					ErrText:  fmt.Sprintf("calls a secret '%s' that does not exist in the secrets file", string(refVar.Groups[1])),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     refVar.Line,
 				}
 
 				compliant = false
