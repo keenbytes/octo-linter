@@ -1,0 +1,12 @@
+name: Self-hosted runners after a workflow on pull requests
+on:
+  workflow_run:
+    workflows: ["Self-hosted runners"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  main:
+    runs-on: [self-hosted]
+    steps:
+      - run: echo done

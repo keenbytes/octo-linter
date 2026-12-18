@@ -162,6 +162,9 @@ rules:
   workflow_runners:
     # 'runs-on' does not use a 'latest' runner image, which changes over time.
     not_latest: true
+    # Every job has 'timeout-minutes', as a job that hangs runs for 6 hours by default. A number is the maximum number
+    # of minutes allowed. Disabled by default, as most jobs do not set it.
+    timeout_minutes_required: false
     warning_only:
       - not_latest
 
@@ -199,6 +202,10 @@ rules:
     workflow_on_workflow_run_no_pr_code_run: true
     # Data from artifacts written to GITHUB_ENV or GITHUB_PATH in privileged workflows.
     workflow_privileged_trigger_no_artifact_in_github_env: true
+    # Jobs on self-hosted runners in workflows on pull requests and comments, which anyone can make in a public
+    # repository. A list adds the labels and groups of your self-hosted runners to 'self-hosted', e.g. ['gpu'].
+    # Disabled by default, as it is meant for public repositories: enable it in a public repository.
+    workflow_untrusted_trigger_no_self_hosted_runner: false
     # The same checks of 'run' as the workflow_run_no_* rules above, in actions.
     action_run_no_env_dump: true
     action_run_no_xtrace_with_secrets: true

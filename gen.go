@@ -58,6 +58,10 @@ func main() {
 			"workflow_runners__not_latest": {
 				N: "runners.NotLatest",
 			},
+			//nolint:exhaustruct
+			"workflow_runners__timeout_minutes_required": {
+				N: "runners.TimeoutMinutesRequired",
+			},
 			"referenced_variables_in_actions__not_one_word": {
 				N: "refvars.NotOneWord",
 				F: map[string]string{"FileTypeRequired": `"action"`},
@@ -275,6 +279,10 @@ func main() {
 			//nolint:exhaustruct
 			"security__workflow_privileged_trigger_no_artifact_in_github_env": {
 				N: "security.WorkflowArtifactInGithubEnv",
+			},
+			//nolint:exhaustruct
+			"security__workflow_untrusted_trigger_no_self_hosted_runner": {
+				N: "security.WorkflowSelfHostedRunner",
 			},
 			//nolint:exhaustruct
 			"security__workflow_on_workflow_run_no_pr_code_run": {
