@@ -115,6 +115,9 @@ rules:
     # External actions come only from the listed owners ('actions'), repositories ('owner/repo') or actions
     # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine').
     allowed_owners: ['actions', 'docker', 'golangci', 'goreleaser', 'sigstore']
+    # Commits that actions are pinned to are on a branch or a tag of the repository of the action, and do not come
+    # from a fork of it. Needs access to github.com, and uses the token in GITHUB_TOKEN for the API if it is set.
+    pinned_commit_must_be_in_repo: true
     warning_only:
       - source
       - must_be_pinned
@@ -136,6 +139,9 @@ rules:
     # External actions come only from the listed owners ('actions'), repositories ('owner/repo') or actions
     # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine').
     allowed_owners: ['actions', 'docker', 'golangci', 'goreleaser', 'sigstore']
+    # Commits that actions are pinned to are on a branch or a tag of the repository of the action, and do not come
+    # from a fork of it. Needs access to github.com, and uses the token in GITHUB_TOKEN for the API if it is set.
+    pinned_commit_must_be_in_repo: true
     warning_only:
       - must_be_pinned
 

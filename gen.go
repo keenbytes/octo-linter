@@ -114,6 +114,10 @@ func main() {
 				N: "usedactions.AllowedOwners",
 				F: map[string]string{"FileTypeRequired": `"action"`},
 			},
+			"used_actions_in_action_steps__pinned_commit_must_be_in_repo": {
+				N: "usedactions.PinnedCommitInRepo",
+				F: map[string]string{"FileTypeRequired": `"action"`},
+			},
 			"used_actions_in_workflow_job_steps__source": {
 				N: "usedactions.Source",
 				F: map[string]string{"FileTypeRequired": `"workflow"`},
@@ -132,6 +136,10 @@ func main() {
 			},
 			"used_actions_in_workflow_job_steps__allowed_owners": {
 				N: "usedactions.AllowedOwners",
+				F: map[string]string{"FileTypeRequired": `"workflow"`},
+			},
+			"used_actions_in_workflow_job_steps__pinned_commit_must_be_in_repo": {
+				N: "usedactions.PinnedCommitInRepo",
 				F: map[string]string{"FileTypeRequired": `"workflow"`},
 			},
 			"naming_conventions__action_input_name_format": {

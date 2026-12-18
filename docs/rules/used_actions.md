@@ -16,6 +16,7 @@ rules:
       'actions/*': tag
       'github/*': tag
     allowed_owners: false
+    pinned_commit_must_be_in_repo: false
   
   used_actions_in_workflow_job_steps:
     source: local-or-external
@@ -26,6 +27,7 @@ rules:
       'actions/*': tag
       'github/*': tag
     allowed_owners: ['actions', 'github', 'my-org']
+    pinned_commit_must_be_in_repo: true
 ```
 
 |Rule|Description|Value|
@@ -35,6 +37,7 @@ rules:
 |must_have_valid_inputs|Verifies that all required inputs are provided when referencing an action in a step, and that no undefined inputs are used.|`bool`|
 |must_be_pinned|Checks whether external actions, reusable workflows (in workflows) and Docker images in `uses` are pinned to a full commit SHA or a digest, or at least to a version tag, as required per owner or repository. See [below](#must_be_pinned).|`sha`, `tag`, `any`, `false`, or `map[string]string`|
 |allowed_owners|Checks whether external actions, reusable workflows (in workflows) and Docker images in `uses` come from the allowed owners, repositories or images. See [below](#allowed_owners).|`false` or `[]string`|
+|pinned_commit_must_be_in_repo|Checks whether the commits that external actions and reusable workflows (in workflows) are pinned to are on a branch or a tag of the repository of the action, and do not come from a fork of it. Needs access to github.com. See [below](#pinned_commit_must_be_in_repo).|`bool`|
 
 ### Allowed Sources
 
@@ -104,8 +107,8 @@ A reference that is neither a commit SHA nor a version tag, e.g. `main`, `master
 a branch with any level other than `any`. In workflows, the rule also checks jobs calling reusable workflows
 (`jobs.<id>.uses`).
 
-The linter does not check whether a commit SHA belongs to the repository of the action: a commit from a fork of the
-repository works too.
+A commit from a fork of the repository of the action works too: see
+[pinned_commit_must_be_in_repo](#pinned_commit_must_be_in_repo).
 
 ### allowed_owners
 
@@ -128,4 +131,39 @@ sensitive. Local actions (`./...`) are not checked. An empty list allows local a
 also checks jobs calling reusable workflows (`jobs.<id>.uses`).
 
 The rule is disabled (`false`) in the default configuration, as the list depends on the organization.
+
+### pinned_commit_must_be_in_repo
+
+GitHub stores the commits of a repository and of all its forks together, so a commit that exists only in a fork,
+which anyone can make, can be used as if it was a commit of the repository:
+
+```yaml
+- uses: actions/checkout@<commit from a fork of actions/checkout>  # v4.2.2
+```
+
+Such a reference looks like a pinned official action, but runs the code from the fork. It can be slipped in with
+a pull request that "updates" the SHA of an action. The rule reports commits that are not on a branch or a tag of
+the repository of the action:
+
+1. A commit of a branch or a tag is found in the list of refs of the repository, which is downloaded once per
+   repository like with `git ls-remote`, without the API of GitHub. Actions are usually pinned to the commit of
+   a release, so this is enough for most of them.
+2. Any other commit is compared with the default branch, the branches of releases, e.g. `releases/v1` or `v1`, and
+   the 5 latest version tags, at most 10 of them, using the API of GitHub. The commit is in the repository when it is
+   in the history of one of them.
+
+The API allows 60 requests an hour without a token, so set `GITHUB_TOKEN` when many actions are pinned to commits
+that are not of a branch or a tag, e.g. in a GitHub Actions workflow:
+
+```yaml
+- run: octo-linter lint -p .github
+  env:
+    GITHUB_TOKEN: ${{ github.token }}
+```
+
+The rule needs access to github.com. A commit that cannot be checked, e.g. without network or after reaching the
+rate limit, is logged as a warning and not reported, so the linter still works offline. Commits on other branches
+of the repository, which are neither its default branch nor branches of releases, are reported too.
+
+The rule is disabled (`false`) in the default configuration, as it needs network.
 

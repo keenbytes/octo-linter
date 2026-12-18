@@ -115,6 +115,9 @@ rules:
     # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine'). Disabled by default, as
     # the list depends on the organization, e.g. ['actions', 'github', 'my-org'].
     allowed_owners: false
+    # Commits that actions are pinned to are on a branch or a tag of the repository of the action, and do not come
+    # from a fork of it. Needs access to github.com, and uses the token in GITHUB_TOKEN for the API if it is set.
+    pinned_commit_must_be_in_repo: false
     warning_only:
       - source
       - must_be_pinned
@@ -137,6 +140,9 @@ rules:
     # ('owner/repo/path'), and Docker images only from the listed ones ('docker://alpine'). Disabled by default, as
     # the list depends on the organization, e.g. ['actions', 'github', 'my-org'].
     allowed_owners: false
+    # Commits that actions are pinned to are on a branch or a tag of the repository of the action, and do not come
+    # from a fork of it. Needs access to github.com, and uses the token in GITHUB_TOKEN for the API if it is set.
+    pinned_commit_must_be_in_repo: false
     warning_only:
       - must_be_pinned
 
