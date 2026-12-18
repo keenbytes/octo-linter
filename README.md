@@ -45,15 +45,17 @@ Usage:
 octo-linter lint [flags]
 
 Flags:
--c, --config string         Linter config with rules in YAML format
--h, --help                  help for lint
--l, --loglevel string       One of INFO, ERR, WARN, DEBUG
--m, --logmultiline          Each log entry key in a separate line
--o, --output string         Path to where summary markdown gets generated
--u, --output-errors int     Limit numbers of errors shown in the markdown output file
--p, --path string           Path to .github directory (required)
--s, --secrets-file string   Check if secret names exist in this file (one per line)
--z, --vars-file string      Check if variable names exist in this file (one per line)
+-c, --config string                      Linter config with rules in YAML format
+-a, --github-annotations                 Print findings as GitHub Actions annotations to stdout, to show them on files and lines
+    --github-annotations-prefix string   Path of the linted directory in the repository, used in paths of GitHub Actions annotations (default ".github")
+-h, --help                               help for lint
+-l, --loglevel string                    One of INFO, ERR, WARN, DEBUG
+-m, --logmultiline                       Each log entry key in a separate line
+-o, --output string                      Path to where summary markdown gets generated
+-u, --output-errors int                  Limit numbers of errors shown in the markdown output file
+-p, --path string                        Path to .github directory (required)
+-s, --secrets-file string                Check if secret names exist in this file (one per line)
+-z, --vars-file string                   Check if variable names exist in this file (one per line)
 ```
 
 Use `-p` argument to point to `.github` directories.  The tool will search for any actions in the `actions`

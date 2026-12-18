@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v2"
+
+	"octo-linter/internal/yamlpos"
 )
 
 const (
@@ -31,6 +33,8 @@ type Workflow struct {
 	// and a map (possibly empty, for '{}') when scopes are listed.
 	Permissions any       `yaml:"permissions"`
 	Defaults    *Defaults `yaml:"defaults"`
+	// Positions finds lines of nodes in the file. It is nil when the file cannot be parsed for that.
+	Positions *yamlpos.Index `exhaustruct:"optional" yaml:"-"`
 }
 
 // Unmarshal parses YAML from a file in struct's Path or from struct's Raw field.
@@ -64,6 +68,8 @@ func (w *Workflow) Unmarshal(fromRaw bool) error {
 		return fmt.Errorf("cannot unmarshal file %s: %w", w.Path, err)
 	}
 
+	w.Positions = yamlpos.Parse(w.Raw)
+
 	if w.Jobs != nil {
 		for _, j := range w.Jobs {
 			j.SetParentType("workflow")
@@ -71,6 +77,11 @@ func (w *Workflow) Unmarshal(fromRaw bool) error {
 	}
 
 	return nil
+}
+
+// Line returns the line of the node at the path in the file, or 0 when it is unknown. See yamlpos.Index.Line.
+func (w *Workflow) Line(path ...any) int {
+	return w.Positions.Line(path...)
 }
 
 // GetType returns the int value representing the workflow file type. See dotgithub.File interface.

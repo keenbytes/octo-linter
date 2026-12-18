@@ -21,6 +21,37 @@ type Glitch struct {
 	RuleName string
 	ErrText  string
 	IsError  bool
+	// Line is the line in the file (counted from 1) that the finding points to, or 0 when it points to the
+	// whole file.
+	Line int `exhaustruct:"optional"`
+}
+
+// GitHubAnnotation returns the finding as a GitHub Actions workflow command, which shows it as an
+// annotation on the file, and on the line when Line is set. file is the path of the file in the
+// repository.
+func (g *Glitch) GitHubAnnotation(file string) string {
+	command := "warning"
+	if g.IsError {
+		command = "error"
+	}
+
+	properties := "file=" + escapeAnnotationProperty(file)
+	if g.Line > 0 {
+		properties += fmt.Sprintf(",line=%d", g.Line)
+	}
+
+	properties += ",title=" + escapeAnnotationProperty("octo-linter: "+g.RuleName)
+
+	return fmt.Sprintf("::%s %s::%s", command, properties, escapeAnnotationData(g.ErrText))
+}
+
+func escapeAnnotationData(value string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(value)
+}
+
+func escapeAnnotationProperty(value string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A", ",", "%2C").
+		Replace(value)
 }
 
 // ListToMarkdown takes a list of Glitch instances and generates a Markdown table from it.
@@ -51,6 +82,9 @@ func ListToMarkdown(glitches []*Glitch, limit int) string {
 		}
 
 		name = namePrefix + name
+		if glitch.Line > 0 {
+			name += fmt.Sprintf(":%d", glitch.Line)
+		}
 
 		level := `🟠`
 		if glitch.IsError {

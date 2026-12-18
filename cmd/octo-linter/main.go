@@ -113,7 +113,8 @@ func main() {
 func createLintCommand() *cobra.Command {
 	var (
 		path, config, loglevel, varsFile, secretsFile, output string
-		logmultiline                                          bool
+		annotationsPrefix                                     string
+		logmultiline, annotations                             bool
 		outputErrors                                          int
 	)
 
@@ -236,6 +237,15 @@ func createLintCommand() *cobra.Command {
 				}
 			}
 
+			var githubAnnotations *linter.Annotations
+			if annotations {
+				githubAnnotations = &linter.Annotations{
+					Writer:        os.Stdout,
+					DotGithubPath: cleanPath,
+					PathPrefix:    annotationsPrefix,
+				}
+			}
+
 			os.Exit(
 				lintHandler(
 					cmd.Context(),
@@ -245,6 +255,7 @@ func createLintCommand() *cobra.Command {
 					secretsFile,
 					output,
 					outputErrors,
+					githubAnnotations,
 				),
 			)
 		},
@@ -264,6 +275,12 @@ func createLintCommand() *cobra.Command {
 		StringVarP(&output, "output", "o", "", "Path to where summary markdown gets generated")
 	cmd.Flags().
 		IntVarP(&outputErrors, "output-errors", "u", 0, "Limit numbers of errors shown in the markdown output file")
+	cmd.Flags().
+		BoolVarP(&annotations, "github-annotations", "a", false,
+			"Print findings as GitHub Actions annotations to stdout, to show them on files and lines")
+	cmd.Flags().
+		StringVar(&annotationsPrefix, "github-annotations-prefix", ".github",
+			"Path of the linted directory in the repository, used in paths of GitHub Actions annotations")
 
 	return cmd
 }
@@ -352,11 +369,14 @@ func lintHandler(
 	ctx context.Context,
 	path, config, varsFile, secretsFile, output string,
 	outputErrors int,
+	annotations *linter.Annotations,
 ) int {
 	lint, err := getLinter(config, path)
 	if err != nil {
 		return errorToExitCode(err)
 	}
+
+	lint.Annotations = annotations
 
 	dotGithub, err := getDotGithub(ctx, path, varsFile, secretsFile, lint.Config.Overrides)
 	if err != nil {

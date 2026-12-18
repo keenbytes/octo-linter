@@ -33,6 +33,8 @@ const (
 // Linter represents a linter with specific configuration.
 type Linter struct {
 	Config *Config
+	// Annotations, when set, gets the findings as GitHub Actions annotations after linting.
+	Annotations *Annotations `exhaustruct:"optional"`
 }
 
 // Lint runs rules on the given DotGithub and returns the result.
@@ -113,11 +115,7 @@ func (l *Linter) Lint(dotGithub *dotgithub.DotGithub, output string, outputLimit
 			case glitchInstance, more := <-warnCh:
 				if more {
 					glitchCopy := glitchInstance
-					slog.Warn(
-						glitchCopy.ErrText,
-						slog.String("path", glitchCopy.Path),
-						slog.String("rule", glitchCopy.RuleName),
-					)
+					slog.Warn(glitchCopy.ErrText, glitchLogAttrs(&glitchCopy)...)
 
 					glitchCopy.IsError = false
 					summary.addGlitch(&glitchCopy)
@@ -127,11 +125,7 @@ func (l *Linter) Lint(dotGithub *dotgithub.DotGithub, output string, outputLimit
 			case glitchInstance, more := <-errCh:
 				if more {
 					glitchCopy := glitchInstance
-					slog.Error(
-						glitchCopy.ErrText,
-						slog.String("path", glitchCopy.Path),
-						slog.String("rule", glitchCopy.RuleName),
-					)
+					slog.Error(glitchCopy.ErrText, glitchLogAttrs(&glitchCopy)...)
 
 					glitchCopy.IsError = true
 					summary.addGlitch(&glitchCopy)
@@ -217,6 +211,25 @@ func (l *Linter) Lint(dotGithub *dotgithub.DotGithub, output string, outputLimit
 		slog.Int("glitches", len(summary.glitches)),
 	)
 
+	err := l.writeOutputs(summary, output, outputLimit)
+	if err != nil {
+		return finalStatus, err
+	}
+
+	return finalStatus, nil
+}
+
+func glitchLogAttrs(finding *glitch.Glitch) []any {
+	attrs := []any{slog.String("path", finding.Path)}
+	if finding.Line > 0 {
+		attrs = append(attrs, slog.Int("line", finding.Line))
+	}
+
+	return append(attrs, slog.String("rule", finding.RuleName))
+}
+
+// writeOutputs writes the Markdown summary and the GitHub Actions annotations, when they are enabled.
+func (l *Linter) writeOutputs(summary *summary, output string, outputLimit int) error {
 	if output != "" {
 		outputMd := filepath.Join(output, "output.md")
 		slog.Debug(
@@ -234,9 +247,16 @@ func (l *Linter) Lint(dotGithub *dotgithub.DotGithub, output string, outputLimit
 
 		err := os.WriteFile(outputMd, []byte(md), FileModeOutputMarkdown)
 		if err != nil {
-			return finalStatus, fmt.Errorf("error writing markdown output: %w", err)
+			return fmt.Errorf("error writing markdown output: %w", err)
 		}
 	}
 
-	return finalStatus, nil
+	if l.Annotations != nil {
+		err := l.Annotations.Write(summary.glitches)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

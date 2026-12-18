@@ -70,7 +70,7 @@ jobs:
             exit 1
           fi
 
-          cmd/octo-linter/octo-linter lint -p .github
+          cmd/octo-linter/octo-linter lint -p .github -a
           if [[ $? != 0 ]]; then
             echo "!!! octo-linter should return exit code 0 for the workflows of this repository"
             exit 1

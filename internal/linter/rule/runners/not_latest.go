@@ -96,6 +96,7 @@ func (r NotLatest) processRunsOn(
 				ErrText:  fmt.Sprintf("job '%s' should not use 'latest' in 'runs-on' field", jobName),
 				RuleName: r.ConfigName(0),
 				IsError:  false,
+				Line:     workflowInstance.Line("jobs", jobName, "runs-on"),
 			}
 		}
 	}
@@ -114,6 +115,7 @@ func (r NotLatest) processRunsOn(
 					ErrText:  fmt.Sprintf("job '%s' should not use 'latest' in 'runs-on' field", jobName),
 					RuleName: r.ConfigName(0),
 					IsError:  false,
+					Line:     workflowInstance.Line("jobs", jobName, "runs-on"),
 				}
 			}
 		}
