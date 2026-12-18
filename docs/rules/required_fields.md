@@ -14,7 +14,7 @@ rules:
     workflow_requires: ['name']
     workflow_dispatch_input_requires: ['description']
     workflow_call_input_requires: ['description']
-    workflow_requires_uses_or_runs_on: true
+    workflow_requires_uses_or_runs_on_required: true
 ```
 
 |Rule|Description|Value|
@@ -25,4 +25,4 @@ rules:
 |workflow_requires|Fields in the root of workflow.|`[]string`|
 |workflow_dispatch_input_requires|`workflow_dispatch` inputs fields.|`[]string`|
 |workflow_call_input_requires|`workflow_call` input fields.|`[]string`|
-|workflow_requires_uses_or_runs_on|Checks if workflow has `runs-on` or `uses` field. At least of them must be defined.|`bool`|
+|workflow_requires_uses_or_runs_on_required|Checks if every job has a `runs-on` or a `uses` field. At least one of them must be defined.|`bool`|

@@ -35,14 +35,14 @@ rules:
     action_directory_name_format: dash-case # Action names must be in a dash-case format
     workflow_filename_extensions_allowed: ['yml'] # Workflow files should have a .yml extension
     warning_only:
-      - action_directory_name
-      - action_filename_extension
-      - workflow_filename_extension
+      - action_directory_name_format
+      - action_filename_extensions_allowed
+      - workflow_filename_extensions_allowed
 
   naming_conventions:
     action_step_env_format: ALL_CAPS # Environment variable names in steps must be ALL_CAPS
 
-  action_required_fields: # Actions, along with their inputs and outputs (where applicable), must include both name and description fields
+  required_fields: # Actions, along with their inputs and outputs (where applicable), must include both name and description fields
     action_requires: ['name', 'description']
     action_input_requires: ['description']
     action_output_requires: ['description']

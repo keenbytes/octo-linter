@@ -7,7 +7,7 @@ Group of rules checking various things related to runner.
 ```yaml
 version: '3'
 rules:
-  workflow_runner:
+  workflow_runners:
     not_latest: true
 ```
 
