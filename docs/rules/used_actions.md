@@ -52,6 +52,20 @@ be changed. Tools such as Dependabot and Renovate update pinned actions and keep
 - uses: golangci/golangci-lint-action@0123456789abcdef0123456789abcdef01234567 # v8.0.0
 ```
 
+A pinned action is not updated by itself, also when a new version fixes a vulnerability. Turn on updates of actions,
+e.g. with Dependabot in `.github/dependabot.yml`:
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+```
+
+Dependabot also updates the version in the comment after the SHA.
+
 The value is the level of pinning required for all the actions, or a map of patterns to levels:
 
 |Level|Allowed references|
