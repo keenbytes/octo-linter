@@ -11,6 +11,17 @@ have created few years ago.  In the new version, rules can be configured, checks
 and log level command line argument has been introduced.  Also, each rule's source code is now extracted
 to a separate file for better maintenance.
 
+## Quick start
+
+Add this step to a workflow, after `actions/checkout`:
+
+```yaml
+- uses: keenbytes/octo-linter@v3.10.1
+```
+
+It lints `.github` and shows the findings as annotations on the lines of the files in the pull request. See
+[GitHub Actions Workflow](docs/github-actions-workflow.md) for the inputs, and a full workflow.
+
 ## Documentation
 
 Complete documentation can be found in the `docs` directory.

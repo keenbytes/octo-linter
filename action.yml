@@ -1,0 +1,90 @@
+name: octo-linter
+description: >-
+  Lint GitHub Actions workflows and actions: naming conventions, required fields, dependencies between files,
+  pinning of actions and security issues
+author: keenbytes
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  path:
+    description: Path of the directory with workflows and actions in the repository
+    required: false
+    default: .github
+  config:
+    description: >-
+      Path of the config file in the repository. When empty, '<path>/dotgithub.yml' is used if it exists, and
+      the built-in default config otherwise
+    required: false
+    default: ""
+  loglevel:
+    description: Lowest level of the log messages, one of ERR, WARN, INFO and DEBUG
+    required: false
+    default: WARN
+  vars-file:
+    description: >-
+      Path of a file with the names of the variables of the repository, separated by new lines or spaces, to check
+      that referenced variables exist
+    required: false
+    default: ""
+  secrets-file:
+    description: >-
+      Path of a file with the names of the secrets of the repository, separated by new lines or spaces, to check
+      that referenced secrets exist
+    required: false
+    default: ""
+  annotations:
+    description: Show the findings as annotations on the files and lines in the workflow run and the pull request
+    required: false
+    default: "true"
+  fail-on-warnings:
+    description: Fail the step also when there are only warnings, and no errors
+    required: false
+    default: "false"
+
+runs:
+  using: docker
+  # The image of the release; it is changed with the version in the other places on each release.
+  image: docker://ghcr.io/keenbytes/octo-linter/octo-linter:v3.10.1
+  # The inputs are passed in the environment, and not put into the script, so that they cannot change it.
+  env:
+    OCTO_LINTER_PATH: ${{ inputs.path }}
+    OCTO_LINTER_CONFIG: ${{ inputs.config }}
+    OCTO_LINTER_LOGLEVEL: ${{ inputs.loglevel }}
+    OCTO_LINTER_VARS_FILE: ${{ inputs.vars-file }}
+    OCTO_LINTER_SECRETS_FILE: ${{ inputs.secrets-file }}
+    OCTO_LINTER_ANNOTATIONS: ${{ inputs.annotations }}
+    OCTO_LINTER_FAIL_ON_WARNINGS: ${{ inputs.fail-on-warnings }}
+  entrypoint: /bin/sh
+  args:
+    - -c
+    - |
+      set -- lint -p "$OCTO_LINTER_PATH" -l "$OCTO_LINTER_LOGLEVEL"
+
+      if [ -n "$OCTO_LINTER_CONFIG" ]; then
+        set -- "$@" -c "$OCTO_LINTER_CONFIG"
+      fi
+
+      if [ -n "$OCTO_LINTER_VARS_FILE" ]; then
+        set -- "$@" -z "$OCTO_LINTER_VARS_FILE"
+      fi
+
+      if [ -n "$OCTO_LINTER_SECRETS_FILE" ]; then
+        set -- "$@" -s "$OCTO_LINTER_SECRETS_FILE"
+      fi
+
+      # The linter runs in the root of the repository, so the path is also the path of the files in annotations.
+      if [ "$OCTO_LINTER_ANNOTATIONS" = "true" ]; then
+        set -- "$@" -a --github-annotations-prefix "$OCTO_LINTER_PATH"
+      fi
+
+      /bin/octo-linter "$@"
+      status=$?
+
+      # Exit code 2 means only warnings.
+      if [ "$status" -eq 2 ] && [ "$OCTO_LINTER_FAIL_ON_WARNINGS" != "true" ]; then
+        exit 0
+      fi
+
+      exit "$status"
