@@ -34,7 +34,8 @@ const (
 type Linter struct {
 	Config *Config
 	// Annotations, when set, gets the findings as GitHub Actions annotations after linting.
-	Annotations *Annotations `exhaustruct:"optional"`
+	//exhaustruct:optional
+	Annotations *Annotations
 }
 
 // Lint runs rules on the given DotGithub and returns the result.

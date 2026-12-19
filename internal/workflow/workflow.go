@@ -34,7 +34,8 @@ type Workflow struct {
 	Permissions any       `yaml:"permissions"`
 	Defaults    *Defaults `yaml:"defaults"`
 	// Positions finds lines of nodes in the file. It is nil when the file cannot be parsed for that.
-	Positions *yamlpos.Index `exhaustruct:"optional" yaml:"-"`
+	//exhaustruct:optional
+	Positions *yamlpos.Index `yaml:"-"`
 }
 
 // Unmarshal parses YAML from a file in struct's Path or from struct's Raw field.

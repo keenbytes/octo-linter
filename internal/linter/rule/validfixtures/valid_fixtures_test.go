@@ -27,7 +27,7 @@ var pinningExceptionsForFixtures = map[any]any{
 func TestDefaultConfigOnValidFixtures(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &linter.Config{}
 
 	err := cfg.ReadDefaultFile()
@@ -106,7 +106,7 @@ var rulesWithoutFixtures = map[string]string{
 func TestDefaultConfigRulesReport(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &linter.Config{}
 
 	err := cfg.ReadDefaultFile()

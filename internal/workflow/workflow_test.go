@@ -5,7 +5,7 @@ import "testing"
 func TestWorkflowLine(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	wf := &Workflow{
 		Path: "test.yml",
 		Raw: []byte(`name: test
@@ -27,7 +27,7 @@ jobs:
 		t.Errorf("Line of run = %d, want 7", got)
 	}
 
-	empty := &Workflow{} //nolint:exhaustruct
+	empty := &Workflow{} //nolint:exhaustruct_v5
 	if got := empty.Line("jobs"); got != 0 {
 		t.Errorf("Line without positions = %d, want 0", got)
 	}

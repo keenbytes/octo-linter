@@ -10,14 +10,14 @@ import (
 func TestOnUnmarshal(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct // test cases set only the fields they check
 	tests := map[string]struct {
-		yaml         string
-		events       []string
-		hasCall      bool
-		hasDispatch  bool
-		dispatchArgs int
-		workflows    []string
+		yaml   string
+		events []string
+		// The fields below are set only by the cases that need them.
+		hasCall      bool     //exhaustruct:optional
+		hasDispatch  bool     //exhaustruct:optional
+		dispatchArgs int      //exhaustruct:optional
+		workflows    []string //exhaustruct:optional
 	}{
 		"single event": {
 			yaml:   "on: push",

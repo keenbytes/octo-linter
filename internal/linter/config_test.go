@@ -13,7 +13,7 @@ import (
 func TestConfigWarningOnly(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &Config{}
 
 	err := cfg.readBytesAndValidate([]byte(`version: '3'
@@ -46,7 +46,7 @@ rules:
 func TestConfigWarningOnlyInvalid(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &Config{}
 
 	err := cfg.readBytesAndValidate([]byte(`version: '3'
@@ -63,7 +63,7 @@ rules:
 func TestConfigWarningOnlyEmpty(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &Config{}
 
 	err := cfg.readBytesAndValidate([]byte(`version: '3'
@@ -80,7 +80,7 @@ rules:
 func TestDefaultConfigHasAllRules(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &Config{}
 
 	err := cfg.ReadDefaultFile()
@@ -128,7 +128,7 @@ func TestDefaultConfigHasAllRules(t *testing.T) {
 func TestConfigFalseDisablesRule(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &Config{}
 
 	err := cfg.readBytesAndValidate([]byte(`version: '3'
@@ -158,7 +158,7 @@ rules:
 func TestConfigUnknownRuleIgnored(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cfg := &Config{}
 
 	err := cfg.readBytesAndValidate([]byte(`version: '3'
@@ -181,7 +181,7 @@ rules:
 func TestRuleConfigNamesMatchConfigKeys(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	defaultCfg := &Config{}
 
 	err := defaultCfg.ReadDefaultFile()
@@ -205,7 +205,7 @@ func TestRuleConfigNamesMatchConfigKeys(t *testing.T) {
 				}
 			}
 
-			//nolint:exhaustruct
+			//nolint:exhaustruct_v5
 			cfg := &Config{}
 
 			err := cfg.addRuleFromConfig(fullName, value)
@@ -243,7 +243,7 @@ func TestRepositoryConfigHasAllRules(t *testing.T) {
 		t.Fatalf("cannot read the config of the repository: %s", err.Error())
 	}
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	repoCfg := &Config{}
 
 	err = repoCfg.readBytesAndValidate(repoConfig)
@@ -251,7 +251,7 @@ func TestRepositoryConfigHasAllRules(t *testing.T) {
 		t.Fatalf("invalid config of the repository: %s", err.Error())
 	}
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	defaultCfg := &Config{}
 
 	err = defaultCfg.ReadDefaultFile()

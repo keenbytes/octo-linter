@@ -102,7 +102,7 @@ func getDefaultCommitVerifier() *githubCommitVerifier {
 
 func newGithubCommitVerifier(gitURL, apiURL, token string) *githubCommitVerifier {
 	return &githubCommitVerifier{
-		client:  &http.Client{Timeout: commitVerifierTimeout}, //nolint:exhaustruct
+		client:  &http.Client{Timeout: commitVerifierTimeout}, //nolint:exhaustruct_v5
 		gitURL:  gitURL,
 		apiURL:  apiURL,
 		token:   token,
@@ -121,7 +121,7 @@ func (v *githubCommitVerifier) commitInRepo(owner, repo, sha string) (bool, erro
 
 	entry, found := v.commits[key]
 	if !found {
-		entry = &commitEntry{} //nolint:exhaustruct
+		entry = &commitEntry{} //nolint:exhaustruct_v5
 		v.commits[key] = entry
 	}
 
@@ -166,7 +166,7 @@ func (v *githubCommitVerifier) repoRefs(owner, repo string) (*repoRefs, error) {
 
 	entry, found := v.refs[key]
 	if !found {
-		entry = &refsEntry{} //nolint:exhaustruct
+		entry = &refsEntry{} //nolint:exhaustruct_v5
 		v.refs[key] = entry
 	}
 

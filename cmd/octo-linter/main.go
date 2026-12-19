@@ -86,7 +86,7 @@ func errReadingDotGithubSecretsFile(err error) error {
 }
 
 func main() {
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	rootCmd := &cobra.Command{
 		Use:   "octo-linter",
 		Short: "Validates GitHub Actions workflow and action YAML files",
@@ -94,7 +94,7 @@ func main() {
 
 	rootCmd.AddCommand(createInitCommand())
 	rootCmd.AddCommand(createLintCommand())
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	rootCmd.AddCommand(&cobra.Command{
 		Use:   "version",
 		Short: "Prints the current version of the tool",
@@ -118,7 +118,7 @@ func createLintCommand() *cobra.Command {
 		outputErrors                                          int
 	)
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cmd := &cobra.Command{
 		Use:   "lint",
 		Short: "Runs the linter on files from a specific directory",
@@ -288,7 +288,7 @@ func createLintCommand() *cobra.Command {
 func createInitCommand() *cobra.Command {
 	var destination string
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	cmd := &cobra.Command{
 		Use:   "init",
 		Short: "Create sample dotgithub.yml config file",
@@ -497,7 +497,7 @@ func getLinter(cfgPath string, dotGithubPath string) (*linter.Linter, error) {
 		return nil, errGettingCfgFile(err)
 	}
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	configInstance := linter.Config{}
 
 	err = populateConfigFromFile(&configInstance, cfgFile)
@@ -586,12 +586,12 @@ func getDotGithub(
 func setLogger(loglevelFlag string, multiline bool) {
 	logLevel := loglevel.GetLogLevelFromString(loglevelFlag)
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	opts := &slog.HandlerOptions{
 		Level: logLevel,
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			if a.Key == slog.TimeKey {
-				//nolint:exhaustruct
+				//nolint:exhaustruct_v5
 				return slog.Attr{}
 			}
 
@@ -605,7 +605,7 @@ func setLogger(loglevelFlag string, multiline bool) {
 
 	var logger *slog.Logger
 	if multiline {
-		//nolint:exhaustruct
+		//nolint:exhaustruct_v5
 		logger = slog.New(&customHandler{opts: opts, w: os.Stderr})
 	} else {
 		logger = slog.New(slog.NewTextHandler(os.Stderr, opts))

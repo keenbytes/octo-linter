@@ -46,6 +46,7 @@ func TestAnnotationsWriteSorted(t *testing.T) {
 
 	annotations := &Annotations{Writer: &buf, DotGithubPath: "/d", PathPrefix: ".github"}
 
+	//nolint:exhaustruct_v5 // annotations do not use the type and the name of a finding
 	err := annotations.Write([]*glitch.Glitch{
 		{Path: "/d/workflows/b.yml", RuleName: "r", ErrText: "b", IsError: true, Line: 1},
 		nil,

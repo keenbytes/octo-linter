@@ -29,7 +29,7 @@ jobs:
 func TestWorkflowReferencedVariableExistsInFile(t *testing.T) {
 	t.Parallel()
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	workflowInstance := &workflow.Workflow{
 		Path: "deploy.yml",
 		Raw:  []byte(testWorkflowWithVarsAndSecrets),

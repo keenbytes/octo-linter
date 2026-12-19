@@ -91,6 +91,7 @@ func TestGitHubAnnotation(t *testing.T) {
 func TestListToMarkdownLine(t *testing.T) {
 	t.Parallel()
 
+	//nolint:exhaustruct_v5 // the Markdown summary does not use the path of a finding
 	glitches := []*Glitch{
 		{
 			Type:     DotGithubFileTypeWorkflow,

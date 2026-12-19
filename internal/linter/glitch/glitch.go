@@ -23,7 +23,8 @@ type Glitch struct {
 	IsError  bool
 	// Line is the line in the file (counted from 1) that the finding points to, or 0 when it points to the
 	// whole file.
-	Line int `exhaustruct:"optional"`
+	//exhaustruct:optional
+	Line int
 }
 
 // GitHubAnnotation returns the finding as a GitHub Actions workflow command, which shows it as an

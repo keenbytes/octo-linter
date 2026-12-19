@@ -5,7 +5,9 @@ linters:
     - cyclop
     - tagliatelle
     - testpackage
-    - exhaustruct_v5
+    # Replaced by exhaustruct_v5 and wsl_v5, which are enabled.
+    - exhaustruct
+    - wsl
     - depguard
     - err113
     - gosec

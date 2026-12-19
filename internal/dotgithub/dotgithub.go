@@ -56,7 +56,7 @@ var (
 	)
 )
 
-//nolint:exhaustruct,gochecknoglobals
+//nolint:exhaustruct_v5,gochecknoglobals
 var httpClient = &http.Client{Timeout: ExternalActionHTTPTimeout}
 
 func errCreatingHTTPRequestForAction(err error) error {
@@ -226,7 +226,7 @@ func (d *DotGithub) DownloadExternalAction(
 		)
 	}
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	actionInstance := &action.Action{
 		Path:    path,
 		DirName: "",
@@ -297,7 +297,7 @@ func (d *DotGithub) getActionsFromDir(
 			continue
 		}
 
-		//nolint:exhaustruct
+		//nolint:exhaustruct_v5
 		actionInstance := &action.Action{
 			Path:    ymlAction,
 			DirName: entry.Name(),
@@ -331,7 +331,7 @@ func (d *DotGithub) getActionsFromDir(
 			continue
 		}
 
-		//nolint:exhaustruct
+		//nolint:exhaustruct_v5
 		actionInstance := &action.Action{
 			Path:    ymlAction,
 			DirName: "",
@@ -383,7 +383,7 @@ func (d *DotGithub) getWorkflowsFromDir(path string) error {
 			continue
 		}
 
-		//nolint:exhaustruct
+		//nolint:exhaustruct_v5
 		d.Workflows[entry.Name()] = &workflow.Workflow{
 			Path: ymlWorkflow,
 		}

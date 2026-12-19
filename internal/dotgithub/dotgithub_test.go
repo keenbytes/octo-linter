@@ -23,7 +23,7 @@ func TestVarsAndSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	dotGithub := &DotGithub{}
 
 	err = dotGithub.ReadVars(varsFile)

@@ -240,7 +240,7 @@ func (f *shellFrame) appendByte(c byte) {
 }
 
 func newShellFrame(captured, backtick bool) *shellFrame {
-	//nolint:exhaustruct
+	//nolint:exhaustruct_v5
 	return &shellFrame{
 		pipeline: &shellPipeline{commands: nil, captured: captured},
 		captured: captured,
