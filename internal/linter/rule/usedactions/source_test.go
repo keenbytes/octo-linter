@@ -54,9 +54,9 @@ func TestLocalOnly(t *testing.T) {
 				t.Errorf("Source.Lint on %s failed with an error: %s", n, err.Error())
 			}
 
-			if len(ruleErrors) != 3 {
+			if len(ruleErrors) != 4 {
 				t.Errorf(
-					"Source.Lint on %s should send 3 errors over the channel not [%s]",
+					"Source.Lint on %s should send 4 errors over the channel not [%s]",
 					n,
 					strings.Join(ruleErrors, "\n"),
 				)

@@ -44,12 +44,17 @@ rules:
 Below is the list of possible values for the allowed action source:
 
 * `local-or-external`
-* `local`
-* `external`
+* `local-only`
+* `external-only`
 
 A local action is any path in the repository starting with `./`, e.g. `./.github/actions/setup`, or `./` for the
 action in the root of the repository. Only the actions in `.github/actions` can be checked by other rules, e.g.
 `must_exist`, as octo-linter reads only the `.github` directory.
+
+An external action is an action from another repository, e.g. `actions/checkout@v4` or `owner/repo/path@v1`, or
+a Docker image, e.g. `docker://alpine:3.20`. Other rules check Docker images too: `must_be_pinned` (a digest) and
+`allowed_owners` (a list of images). `must_exist` and `must_have_valid_inputs` skip them, as images have no
+`action.yml`.
 
 ### must_be_pinned
 

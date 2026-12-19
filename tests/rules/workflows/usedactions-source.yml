@@ -10,3 +10,5 @@ jobs:
       - uses: invalid-action-name
       - uses: org/repo@v3
       - uses: org/repo/action@v4
+      # A Docker image is external.
+      - uses: docker://alpine:3.20

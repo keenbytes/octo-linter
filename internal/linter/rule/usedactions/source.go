@@ -139,7 +139,9 @@ func (r Source) processSteps(
 
 		isLocal := regexpLocalAction.MatchString(step.Uses) ||
 			regexpLocalPath.MatchString(step.Uses)
-		isExternal := regexpExternalAction.MatchString(step.Uses)
+		// A Docker image, e.g. 'docker://alpine:3.20', comes from outside the repository too.
+		isExternal := regexpExternalAction.MatchString(step.Uses) ||
+			regexpDockerImage.MatchString(step.Uses)
 
 		if confValue == ValueLocalOnly && !isLocal {
 			chErrors <- glitch.Glitch{
