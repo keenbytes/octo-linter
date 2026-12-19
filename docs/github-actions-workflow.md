@@ -46,6 +46,7 @@ Pin the action to the commit SHA of the release, e.g. `keenbytes/octo-linter@<sh
 |`secrets-file`|empty|Path of a file with the names of the secrets of the repository, to check that referenced secrets exist.|
 |`annotations`|`true`|Show the findings as annotations on the files and lines.|
 |`fail-on-warnings`|`false`|Fail the step also when there are only warnings, and no errors.|
+|`sarif`|empty|Path of a file to write the findings to in the SARIF format, to upload them to code scanning. See [below](#code-scanning). Available from the release after v3.11.0.|
 
 The step fails when there are errors. When there are only warnings, it succeeds, unless `fail-on-warnings` is
 `true`.
@@ -74,6 +75,48 @@ Listing secrets needs a token with access to them, e.g. from a secret:
 
 GitHub shows at most 10 error and 10 warning annotations for each step, and 50 for each job. All the findings
 are still in the log.
+
+### Code scanning
+
+The findings can also be uploaded to GitHub code scanning, which shows them in the "Security" tab of the
+repository. Unlike annotations, code scanning keeps an alert until the problem is fixed, shows when it appeared
+and when it was fixed, has no limit on the number of findings, and lets you dismiss an alert as a false positive.
+Code scanning is available in public repositories, and in private ones with GitHub Advanced Security.
+
+The `sarif` input writes the findings to a file in the SARIF 2.1.0 format, and
+`github/codeql-action/upload-sarif` uploads it. The upload needs the `security-events: write` permission, and
+`if: always()`, as the linter step fails when there are errors:
+
+````yaml
+jobs:
+  main:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: keenbytes/octo-linter@<version>
+        with:
+          sarif: octo-linter.sarif
+
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: octo-linter.sarif
+          category: octo-linter
+````
+
+Each rule links to the documentation of its group, and has the group as a tag, e.g. `security`. Findings about
+a whole file, e.g. a missing `description`, are shown on its first line. The file is written also when there are
+no findings, so that code scanning closes the alerts that were fixed.
+
+With the CLI, use the `--sarif` flag, e.g. `octo-linter lint -p .github --sarif octo-linter.sarif`. As with
+annotations, the paths in the file are made relative to the repository with `--github-annotations-prefix`.
 
 ## Using the Docker image
 

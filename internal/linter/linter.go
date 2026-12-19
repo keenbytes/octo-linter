@@ -36,6 +36,9 @@ type Linter struct {
 	// Annotations, when set, gets the findings as GitHub Actions annotations after linting.
 	//exhaustruct:optional
 	Annotations *Annotations
+	// Sarif, when set, writes the findings to a SARIF file after linting.
+	//exhaustruct:optional
+	Sarif *Sarif
 }
 
 // Lint runs rules on the given DotGithub and returns the result.
@@ -229,7 +232,8 @@ func glitchLogAttrs(finding *glitch.Glitch) []any {
 	return append(attrs, slog.String("rule", finding.RuleName))
 }
 
-// writeOutputs writes the Markdown summary and the GitHub Actions annotations, when they are enabled.
+// writeOutputs writes the Markdown summary, the GitHub Actions annotations and the SARIF file, when they are
+// enabled.
 func (l *Linter) writeOutputs(summary *summary, output string, outputLimit int) error {
 	if output != "" {
 		outputMd := filepath.Join(output, "output.md")
@@ -254,6 +258,13 @@ func (l *Linter) writeOutputs(summary *summary, output string, outputLimit int) 
 
 	if l.Annotations != nil {
 		err := l.Annotations.Write(summary.glitches)
+		if err != nil {
+			return err
+		}
+	}
+
+	if l.Sarif != nil {
+		err := l.Sarif.Write(summary.glitches)
 		if err != nil {
 			return err
 		}

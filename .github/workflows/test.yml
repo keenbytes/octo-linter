@@ -79,6 +79,32 @@ jobs:
           fi
           set -e
 
+      - name: Check SARIF output
+        run: |
+          set +e
+          cmd/octo-linter/octo-linter lint -p tests/rules --github-annotations-prefix tests/rules \
+            --sarif "$RUNNER_TEMP/rules.sarif" > /dev/null 2>&1
+          status=$?
+          set -e
+          if [[ $status != 1 ]]; then
+            echo "!!! octo-linter should return exit code 1 for tests/rules, got $status"
+            exit 1
+          fi
+
+          # Every result has a rule from the list, a level, and a line in a file in the repository.
+          jq -e '
+            .version == "2.1.0"
+            and (.runs[0].results | length) > 0
+            and ([.runs[0].tool.driver.rules[].id] as $rules | all(.runs[0].results[];
+              $rules[.ruleIndex] == .ruleId
+              and (.level == "error" or .level == "warning")
+              and .locations[0].physicalLocation.region.startLine >= 1
+              and (.locations[0].physicalLocation.artifactLocation.uri | startswith("tests/rules/"))))
+          ' "$RUNNER_TEMP/rules.sarif"
+
+          cmd/octo-linter/octo-linter lint -p tests/all-valid --sarif "$RUNNER_TEMP/valid.sarif"
+          jq -e '.runs[0].results == [] and .runs[0].tool.driver.rules == []' "$RUNNER_TEMP/valid.sarif"
+
   action:
     name: Run the action
     runs-on: ubuntu-24.04

@@ -115,13 +115,14 @@ octo-linter lint [flags]
 Flags:
 -c, --config string                      Linter config with rules in YAML format
 -a, --github-annotations                 Print findings as GitHub Actions annotations to stdout, to show them on files and lines
-    --github-annotations-prefix string   Path of the linted directory in the repository, used in paths of GitHub Actions annotations (default ".github")
+    --github-annotations-prefix string   Path of the linted directory in the repository, used in paths of GitHub Actions annotations and SARIF (default ".github")
 -h, --help                               help for lint
 -l, --loglevel string                    One of INFO, ERR, WARN, DEBUG
 -m, --logmultiline                       Each log entry key in a separate line
 -o, --output string                      Path to where summary markdown gets generated
 -u, --output-errors int                  Limit numbers of errors shown in the markdown output file
 -p, --path string                        Path to .github directory (required)
+    --sarif string                       Write findings to this file in the SARIF format, e.g. for GitHub code scanning
 -s, --secrets-file string                Check if secret names exist in this file (one per line)
 -z, --vars-file string                   Check if variable names exist in this file (one per line)
 ```

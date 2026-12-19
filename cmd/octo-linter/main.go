@@ -113,7 +113,7 @@ func main() {
 func createLintCommand() *cobra.Command {
 	var (
 		path, config, loglevel, varsFile, secretsFile, output string
-		annotationsPrefix                                     string
+		annotationsPrefix, sarifFile                          string
 		logmultiline, annotations                             bool
 		outputErrors                                          int
 	)
@@ -246,6 +246,16 @@ func createLintCommand() *cobra.Command {
 				}
 			}
 
+			var sarif *linter.Sarif
+			if sarifFile != "" {
+				sarif = &linter.Sarif{
+					File:          filepath.Clean(sarifFile),
+					DotGithubPath: cleanPath,
+					PathPrefix:    annotationsPrefix,
+					ToolVersion:   VERSION,
+				}
+			}
+
 			os.Exit(
 				lintHandler(
 					cmd.Context(),
@@ -256,6 +266,7 @@ func createLintCommand() *cobra.Command {
 					output,
 					outputErrors,
 					githubAnnotations,
+					sarif,
 				),
 			)
 		},
@@ -280,7 +291,10 @@ func createLintCommand() *cobra.Command {
 			"Print findings as GitHub Actions annotations to stdout, to show them on files and lines")
 	cmd.Flags().
 		StringVar(&annotationsPrefix, "github-annotations-prefix", ".github",
-			"Path of the linted directory in the repository, used in paths of GitHub Actions annotations")
+			"Path of the linted directory in the repository, used in paths of GitHub Actions annotations and SARIF")
+	cmd.Flags().
+		StringVar(&sarifFile, "sarif", "",
+			"Write findings to this file in the SARIF format, e.g. for GitHub code scanning")
 
 	return cmd
 }
@@ -375,6 +389,7 @@ func lintHandler(
 	path, config, varsFile, secretsFile, output string,
 	outputErrors int,
 	annotations *linter.Annotations,
+	sarif *linter.Sarif,
 ) int {
 	lint, err := getLinter(config, path)
 	if err != nil {
@@ -382,6 +397,7 @@ func lintHandler(
 	}
 
 	lint.Annotations = annotations
+	lint.Sarif = sarif
 
 	dotGithub, err := getDotGithub(ctx, path, varsFile, secretsFile, lint.Config.Overrides)
 	if err != nil {

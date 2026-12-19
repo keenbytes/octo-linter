@@ -1,12 +1,8 @@
 package linter
 
 import (
-	"cmp"
 	"fmt"
 	"io"
-	"path/filepath"
-	"slices"
-	"strings"
 
 	"octo-linter/internal/linter/glitch"
 )
@@ -27,30 +23,12 @@ type Annotations struct {
 
 // FilePath returns the path of a file in the repository.
 func (a *Annotations) FilePath(path string) string {
-	relative, err := filepath.Rel(a.DotGithubPath, path)
-	if err != nil || relative == ".." ||
-		strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return filepath.ToSlash(path)
-	}
-
-	return filepath.ToSlash(filepath.Join(a.PathPrefix, relative))
+	return repositoryFilePath(a.DotGithubPath, a.PathPrefix, path)
 }
 
 // Write writes the findings, sorted by file and line.
 func (a *Annotations) Write(glitches []*glitch.Glitch) error {
-	sorted := slices.Clone(glitches)
-	sorted = slices.DeleteFunc(sorted, func(g *glitch.Glitch) bool { return g == nil })
-
-	slices.SortStableFunc(sorted, func(first, second *glitch.Glitch) int {
-		return cmp.Or(
-			cmp.Compare(first.Path, second.Path),
-			cmp.Compare(first.Line, second.Line),
-			cmp.Compare(first.RuleName, second.RuleName),
-			cmp.Compare(first.ErrText, second.ErrText),
-		)
-	})
-
-	for _, finding := range sorted {
+	for _, finding := range sortedGlitches(glitches) {
 		_, err := fmt.Fprintln(a.Writer, finding.GitHubAnnotation(a.FilePath(finding.Path)))
 		if err != nil {
 			return fmt.Errorf("error writing annotation: %w", err)

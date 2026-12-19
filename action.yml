@@ -42,6 +42,12 @@ inputs:
     description: Fail the step also when there are only warnings, and no errors
     required: false
     default: "false"
+  sarif:
+    description: >-
+      Path of a file to write the findings to in the SARIF format, e.g. 'octo-linter.sarif', to upload them to
+      GitHub code scanning with 'github/codeql-action/upload-sarif'. When empty, no file is written
+    required: false
+    default: ""
 
 runs:
   using: docker
@@ -56,6 +62,7 @@ runs:
     OCTO_LINTER_SECRETS_FILE: ${{ inputs.secrets-file }}
     OCTO_LINTER_ANNOTATIONS: ${{ inputs.annotations }}
     OCTO_LINTER_FAIL_ON_WARNINGS: ${{ inputs.fail-on-warnings }}
+    OCTO_LINTER_SARIF: ${{ inputs.sarif }}
   entrypoint: /bin/sh
   args:
     - -c
@@ -74,9 +81,16 @@ runs:
         set -- "$@" -s "$OCTO_LINTER_SECRETS_FILE"
       fi
 
-      # The linter runs in the root of the repository, so the path is also the path of the files in annotations.
+      # The linter runs in the root of the repository, so the path is also the path of the files in annotations
+      # and in the SARIF file.
+      set -- "$@" --github-annotations-prefix "$OCTO_LINTER_PATH"
+
       if [ "$OCTO_LINTER_ANNOTATIONS" = "true" ]; then
-        set -- "$@" -a --github-annotations-prefix "$OCTO_LINTER_PATH"
+        set -- "$@" -a
+      fi
+
+      if [ -n "$OCTO_LINTER_SARIF" ]; then
+        set -- "$@" --sarif "$OCTO_LINTER_SARIF"
       fi
 
       /bin/octo-linter "$@"
