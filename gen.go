@@ -276,6 +276,18 @@ func main() {
 					"FileTypeRequired": `"workflow"`,
 				},
 			},
+			"security__workflow_checkout_no_persisted_credentials": {
+				N: "security.CheckoutPersistedCredentials",
+				F: map[string]string{
+					"FileTypeRequired": `"workflow"`,
+				},
+			},
+			"security__action_checkout_no_persisted_credentials": {
+				N: "security.CheckoutPersistedCredentials",
+				F: map[string]string{
+					"FileTypeRequired": `"action"`,
+				},
+			},
 			//nolint:exhaustruct
 			"security__workflow_privileged_trigger_no_artifact_in_github_env": {
 				N: "security.WorkflowArtifactInGithubEnv",

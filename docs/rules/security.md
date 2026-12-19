@@ -29,6 +29,8 @@ rules:
     workflow_on_workflow_run_no_pr_code_run: true
     workflow_privileged_trigger_no_artifact_in_github_env: true
     workflow_untrusted_trigger_no_self_hosted_runner: false
+    workflow_checkout_no_persisted_credentials: false
+    action_checkout_no_persisted_credentials: false
     warning_only:
       - workflow_permissions_required
       - workflow_permissions_write_allowed
@@ -60,6 +62,7 @@ a warning.
 |workflow_on_workflow_run_no_pr_code_run|Checks for jobs in workflows triggered by `workflow_run` after a workflow that runs for pull requests, which have the repository's secrets and write permissions, that check out the code of the triggering workflow run and then run it. See [below](#running-code-from-pull-requests-after-workflow_run).|`bool`|
 |workflow_privileged_trigger_no_artifact_in_github_env|Checks for jobs in workflows triggered by `pull_request_target`, `issue_comment` or `workflow_run` after a workflow that runs for pull requests, that download an artifact and write data read from a file to `GITHUB_ENV` or `GITHUB_PATH`. See [below](#artifacts-in-github_env).|`bool`|
 |workflow_untrusted_trigger_no_self_hosted_runner|Checks for jobs on self-hosted runners in workflows triggered by pull requests and comments, which anyone can make in a public repository. Disabled by default. See [below](#self-hosted-runners).|`bool` or `[]string`|
+|workflow_checkout_no_persisted_credentials, action_checkout_no_persisted_credentials|Checks for `actions/checkout` without `persist-credentials: false`, which leaves the token in `.git/config` for every later step of the job and for artifacts with the working directory. Not reported when a later step needs the token, e.g. runs `git push`. Disabled by default. See [below](#credentials-persisted-by-actionscheckout).|`bool`|
 
 ### workflow_permissions_required
 
@@ -358,3 +361,27 @@ it in public repositories.
 Self-hosted runners that are created for each job and removed after it, e.g. with Actions Runner Controller in
 ephemeral mode, have the same labels and are reported too.
 
+### Credentials persisted by actions/checkout
+
+By default, `actions/checkout` writes the token it uses, usually `GITHUB_TOKEN`, to `.git/config` in the working
+directory, so that later git commands can use it. Every later step of the job can then read the token: a script,
+a third-party action, or a build tool run by the job. An artifact that uploads the working directory, e.g. with
+`actions/upload-artifact` and `path: .`, contains it too, and anyone who can download the artifact can use the token
+until the job ends.
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    persist-credentials: false
+```
+
+The rule reports `actions/checkout` steps where `persist-credentials` is missing or `true`. A value with an expression,
+e.g. `${{ inputs.push }}`, is not reported, as it is not known.
+
+A step is not reported when a later step of the same job can need the token: a script with a git command that
+connects to the remote repository (`git push`, `git fetch`, `git pull`, `git ls-remote` or `git submodule`), or an
+action that pushes with it (`stefanzweifel/git-auto-commit-action`, `EndBug/add-and-commit`). Most such jobs can set
+`persist-credentials: false` too, and pass the token to the command, which limits it to the step that needs it.
+
+The rule is disabled (`false`) in the default configuration, as most workflows do not set `persist-credentials`.
+Enable it to require it, and it is a warning in the default `warning_only` list.

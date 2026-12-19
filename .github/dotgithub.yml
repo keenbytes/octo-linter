@@ -207,6 +207,9 @@ rules:
     # repository. A list adds the labels and groups of your self-hosted runners to 'self-hosted', e.g. ['gpu'].
     # Disabled by default, as it is meant for public repositories: enable it in a public repository.
     workflow_untrusted_trigger_no_self_hosted_runner: false
+    # 'actions/checkout' without 'persist-credentials: false', which leaves the token in '.git/config' for every later
+    # step and for artifacts with the working directory. Not reported when a later step runs e.g. 'git push'.
+    workflow_checkout_no_persisted_credentials: true
     # The same checks of 'run' as the workflow_run_no_* rules above, in actions.
     action_run_no_env_dump: true
     action_run_no_xtrace_with_secrets: true
@@ -215,6 +218,7 @@ rules:
     action_run_no_unmasked_secret_output: true
     action_run_no_credentials_print: true
     action_run_no_untrusted_input_interpolation: true
+    action_checkout_no_persisted_credentials: true
     # The rules that report injecting code and running code from pull requests with the secrets of the repository are
     # errors, as each finding is a vulnerability. The other rules are heuristics, and are warnings.
     warning_only:
@@ -233,6 +237,8 @@ rules:
       - action_run_no_secret_transform
       - action_run_no_unmasked_secret_output
       - action_run_no_credentials_print
+      - workflow_checkout_no_persisted_credentials
+      - action_checkout_no_persisted_credentials
 
 # Overrides for external actions.
 overrides:

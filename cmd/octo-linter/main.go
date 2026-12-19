@@ -293,8 +293,13 @@ func createInitCommand() *cobra.Command {
 		Use:   "init",
 		Short: "Create sample dotgithub.yml config file",
 		Run: func(cmd *cobra.Command, _ []string) {
-			cleanDestination := filepath.Clean(destination)
-			os.Exit(initHandler(cmd.Context(), cleanDestination))
+			// filepath.Clean turns an empty path into ".", so it is called only for a given destination: without one,
+			// the config is written to the default file.
+			if destination != "" {
+				destination = filepath.Clean(destination)
+			}
+
+			os.Exit(initHandler(cmd.Context(), destination))
 		},
 	}
 

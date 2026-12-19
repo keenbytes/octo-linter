@@ -1,0 +1,14 @@
+name: Security checkout credentials
+description: Checks out the code
+runs:
+  using: composite
+  steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Checkout disabled
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - name: Build
+      shell: bash
+      run: make build
