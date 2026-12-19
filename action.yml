@@ -52,7 +52,7 @@ inputs:
 runs:
   using: docker
   # The image of the release; it is changed with the version in the other places on each release.
-  image: docker://ghcr.io/keenbytes/octo-linter/octo-linter:v3.11.0
+  image: docker://ghcr.io/keenbytes/octo-linter/octo-linter:v3.12.0
   # The inputs are passed in the environment, and not put into the script, so that they cannot change it.
   env:
     OCTO_LINTER_PATH: ${{ inputs.path }}
