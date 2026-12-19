@@ -31,7 +31,7 @@ the checks that would otherwise fall to reviewers.
 Add this step to a workflow, after `actions/checkout`:
 
 ```yaml
-- uses: keenbytes/octo-linter@v3.10.2
+- uses: keenbytes/octo-linter@v3.11.0
 ```
 
 It lints `.github` with `.github/dotgithub.yml` as the config, or with the built-in one, and shows the findings
@@ -164,7 +164,7 @@ docker run --platform=linux/amd64 --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/output:/output \
-  ghcr.io/keenbytes/octo-linter/octo-linter:v3.10.2 \
+  ghcr.io/keenbytes/octo-linter/octo-linter:v3.11.0 \
   lint -p /dot-github -l WARN -c /config/config.yml -o /output -u 10
 ````
 
