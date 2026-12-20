@@ -25,14 +25,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: keenbytes/octo-linter@v3.12.1
+      - uses: keenbytes/octo-linter@v3.13.0
 ````
 
 It lints the `.github` directory with `.github/dotgithub.yml` as the config, or with the built-in default config
 when that file does not exist, and shows the findings as annotations on the files and lines in the summary of the
 workflow run, and in the "Files changed" tab of the pull request.
 
-Pin the action to the commit SHA of the release, e.g. `keenbytes/octo-linter@<sha> # v3.12.1`, as the
+Pin the action to the commit SHA of the release, e.g. `keenbytes/octo-linter@<sha> # v3.13.0`, as the
 `must_be_pinned` rule suggests.
 
 ### Inputs
@@ -65,7 +65,7 @@ Listing secrets needs a token with access to them, e.g. from a secret:
           gh variable list --json name -q '.[].name' > vars.txt
           gh secret list --json name -q '.[].name' > secrets.txt
 
-      - uses: keenbytes/octo-linter@v3.12.1
+      - uses: keenbytes/octo-linter@v3.13.0
         with:
           vars-file: vars.txt
           secrets-file: secrets.txt
@@ -100,7 +100,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: keenbytes/octo-linter@v3.12.1
+      - uses: keenbytes/octo-linter@v3.13.0
         with:
           sarif: octo-linter.sarif
 
@@ -146,7 +146,7 @@ jobs:
           # is present in .github directory
           docker run --rm --name octo-linter \
             -v $(pwd)/.github:/dot-github \
-            ghcr.io/keenbytes/octo-linter/octo-linter:v3.12.1 \
+            ghcr.io/keenbytes/octo-linter/octo-linter:v3.13.0 \
             lint -p /dot-github -l WARN -m -a
 ````
 

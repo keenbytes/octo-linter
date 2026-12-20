@@ -4,4 +4,4 @@ package main
 // with '-ldflags "-X main.VERSION=..."', so it is a variable, and the value here is for other builds.
 //
 //nolint:gochecknoglobals
-var VERSION = "3.12.1"
+var VERSION = "3.13.0"
