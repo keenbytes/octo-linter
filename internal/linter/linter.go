@@ -26,8 +26,9 @@ const (
 )
 
 const (
-	// FileModeOutputMarkdown sets the mode for the generated markdown summary file.
-	FileModeOutputMarkdown = 0o600
+	// FileModeOutputMarkdown sets the mode for the generated markdown summary file. It is readable by others, as it is
+	// read by other tools or users, e.g. when octo-linter runs as root in a container.
+	FileModeOutputMarkdown = 0o644
 )
 
 // Linter represents a linter with specific configuration.
@@ -250,7 +251,11 @@ func (l *Linter) writeOutputs(summary *summary, output string, outputLimit int) 
 
 		md := summary.markdown("octo-linter summary", outputLimit)
 
-		err := os.WriteFile(outputMd, []byte(md), FileModeOutputMarkdown)
+		err := os.WriteFile(
+			outputMd,
+			[]byte(md),
+			FileModeOutputMarkdown,
+		) // #nosec G306 -- readable by others, see FileModeOutputMarkdown
 		if err != nil {
 			return fmt.Errorf("error writing markdown output: %w", err)
 		}

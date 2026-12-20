@@ -25,14 +25,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: keenbytes/octo-linter@v3.12.0
+      - uses: keenbytes/octo-linter@v3.12.1
 ````
 
 It lints the `.github` directory with `.github/dotgithub.yml` as the config, or with the built-in default config
 when that file does not exist, and shows the findings as annotations on the files and lines in the summary of the
 workflow run, and in the "Files changed" tab of the pull request.
 
-Pin the action to the commit SHA of the release, e.g. `keenbytes/octo-linter@<sha> # v3.12.0`, as the
+Pin the action to the commit SHA of the release, e.g. `keenbytes/octo-linter@<sha> # v3.12.1`, as the
 `must_be_pinned` rule suggests.
 
 ### Inputs
@@ -46,7 +46,7 @@ Pin the action to the commit SHA of the release, e.g. `keenbytes/octo-linter@<sh
 |`secrets-file`|empty|Path of a file with the names of the secrets of the repository, to check that referenced secrets exist.|
 |`annotations`|`true`|Show the findings as annotations on the files and lines.|
 |`fail-on-warnings`|`false`|Fail the step also when there are only warnings, and no errors.|
-|`sarif`|empty|Path of a file to write the findings to in the SARIF format, to upload them to code scanning. See [below](#code-scanning). Available from v3.12.0.|
+|`sarif`|empty|Path of a file to write the findings to in the SARIF format, to upload them to code scanning. See [below](#code-scanning). Available from v3.12.1.|
 
 The step fails when there are errors. When there are only warnings, it succeeds, unless `fail-on-warnings` is
 `true`.
@@ -65,7 +65,7 @@ Listing secrets needs a token with access to them, e.g. from a secret:
           gh variable list --json name -q '.[].name' > vars.txt
           gh secret list --json name -q '.[].name' > secrets.txt
 
-      - uses: keenbytes/octo-linter@v3.12.0
+      - uses: keenbytes/octo-linter@v3.12.1
         with:
           vars-file: vars.txt
           secrets-file: secrets.txt
@@ -100,7 +100,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: keenbytes/octo-linter@v3.12.0
+      - uses: keenbytes/octo-linter@v3.12.1
         with:
           sarif: octo-linter.sarif
 
@@ -146,7 +146,7 @@ jobs:
           # is present in .github directory
           docker run --rm --name octo-linter \
             -v $(pwd)/.github:/dot-github \
-            ghcr.io/keenbytes/octo-linter/octo-linter:v3.12.0 \
+            ghcr.io/keenbytes/octo-linter/octo-linter:v3.12.1 \
             lint -p /dot-github -l WARN -m -a
 ````
 

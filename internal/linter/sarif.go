@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	// FileModeOutputSarif sets the mode for the generated SARIF file.
-	FileModeOutputSarif = 0o600
+	// FileModeOutputSarif sets the mode for the generated SARIF file. It is readable by others, as it is read by other
+	// tools, often as another user, e.g. when octo-linter runs as root in a container.
+	FileModeOutputSarif = 0o644
 
 	sarifSchema  = "https://json.schemastore.org/sarif-2.1.0.json"
 	sarifVersion = "2.1.0"
@@ -122,7 +123,11 @@ func (s *Sarif) Write(glitches []*glitch.Glitch) error {
 		return fmt.Errorf("error encoding SARIF output: %w", err)
 	}
 
-	err = os.WriteFile(s.File, append(content, '\n'), FileModeOutputSarif)
+	err = os.WriteFile(
+		s.File,
+		append(content, '\n'),
+		FileModeOutputSarif,
+	) // #nosec G306 -- readable by others, see FileModeOutputSarif
 	if err != nil {
 		return fmt.Errorf("error writing SARIF output: %w", err)
 	}

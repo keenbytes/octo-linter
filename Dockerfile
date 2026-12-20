@@ -5,7 +5,7 @@ FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25@sha256:8a75a689dd0c84276
 # the builder, so building for other platforms needs no emulation.
 ARG TARGETOS
 ARG TARGETARCH
-# The version shown by 'octo-linter version', e.g. v3.12.0. When empty, the version in the code is used.
+# The version shown by 'octo-linter version', e.g. v3.12.1. When empty, the version in the code is used.
 ARG VERSION=""
 
 WORKDIR /go/src/octo-linter
