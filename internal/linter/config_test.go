@@ -199,9 +199,15 @@ func TestRuleConfigNamesMatchConfigKeys(t *testing.T) {
 
 			// A rule disabled by default gets a valid value, so that it is added.
 			if disabled, isBool := value.(bool); isBool && !disabled {
-				value = true
-				if strings.HasSuffix(fullName, "__allowed_owners") {
+				switch {
+				case strings.HasSuffix(fullName, "__allowed_owners"):
 					value = []any{"actions"}
+				case strings.HasSuffix(fullName, "__workflow_single_job_only_name"):
+					value = "main"
+				case strings.HasSuffix(fullName, "_format"):
+					value = "dash-case"
+				default:
+					value = true
 				}
 			}
 

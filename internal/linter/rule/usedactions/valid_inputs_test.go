@@ -92,3 +92,49 @@ func TestValidInputsCompliant(t *testing.T) {
 
 	ruletest.Workflow(d, "valid-workflow.yml", fn)
 }
+
+func TestValidInputsRequiredWithDefault(t *testing.T) {
+	t.Parallel()
+
+	for _, fileType := range []string{"workflow", "action"} {
+		rule := ValidInputs{
+			FileTypeRequired: fileType,
+		}
+		d := ruletest.GetDotGithub()
+
+		fn := func(f dotgithub.File, _ string) {
+			_, ruleErrors, err := ruletest.Lint(2, rule, true, f, d)
+			if err != nil {
+				t.Errorf("ValidInputs.Lint failed with an error: %s", err.Error())
+			}
+
+			want := "called action requires input 'required-input-1'"
+			found := false
+
+			for _, ruleError := range ruleErrors {
+				if strings.Contains(ruleError, "required-input-with-default") {
+					t.Errorf(
+						"ValidInputs.Lint should not report a required input with a default value: %s",
+						ruleError,
+					)
+				}
+
+				if strings.Contains(ruleError, want) {
+					found = true
+				}
+			}
+
+			if !found {
+				t.Errorf(
+					"ValidInputs.Lint should report a missing required input without a default value",
+				)
+			}
+		}
+
+		if fileType == "workflow" {
+			ruletest.Workflow(d, "usedactions-valid-inputs.yml", fn)
+		} else {
+			ruletest.Action(d, "usedactions-valid-inputs", fn)
+		}
+	}
+}

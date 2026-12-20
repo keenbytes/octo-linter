@@ -6,7 +6,8 @@
 [![Release](https://img.shields.io/github/v/release/keenbytes/octo-linter)](https://github.com/keenbytes/octo-linter/releases)
 [![License](https://img.shields.io/github/license/keenbytes/octo-linter)](LICENSE)
 
-A linter for GitHub Actions workflows and actions, made for keeping many of them consistent and safe. It checks:
+A linter for the rules and the consistency of GitHub Actions workflows and actions, made for keeping many of them,
+across many repositories, the way your organization wants them. It checks:
 
 - **conventions of your organization**: names of files, jobs, inputs and variables, required fields such as
   descriptions, and allowed owners of actions,
@@ -18,6 +19,12 @@ A linter for GitHub Actions workflows and actions, made for keeping many of them
   a commit, or pinned to a commit from a fork.
 
 Every rule can be turned off or made a warning, and findings are shown on the lines of the files in pull requests.
+
+octo-linter complements [actionlint](https://github.com/rhysd/actionlint), which checks the syntax, the expressions
+and the scripts of workflows, and does not need a config. Run both: actionlint finds what GitHub would reject, and
+octo-linter what your rules do not allow and what GitHub silently accepts. The rules of conventions that differ
+between projects, such as the names of jobs, are disabled in the config from `octo-linter init`, and can be enabled
+there.
 
 ## Why
 
@@ -69,7 +76,6 @@ level=ERROR msg="job 'test' runs on 'pull_request_target' with the secrets and w
 level=ERROR msg="job 'test', step #3: '${{ github.event.pull_request.title }}' puts data that anyone can set straight into the script, which allows injecting code; pass it in 'env' and use the variable instead" path=.github/workflows/pr.yml line=15 rule=security__workflow_run_no_untrusted_input_interpolation
 level=ERROR msg="job 'test', step 4 calls non-existing external action 'some-org/setup-tool@v1'" path=.github/workflows/pr.yml line=16 rule=used_actions_in_workflow_job_steps__must_exist
 level=WARN msg="job 'test' should have 'permissions' defined, or the workflow should have them at the top level" path=.github/workflows/pr.yml line=7 rule=security__workflow_permissions_required
-level=WARN msg="job 'test' should not use 'latest' in 'runs-on' field" path=.github/workflows/pr.yml line=8 rule=workflow_runners__not_latest
 ```
 
 With `-a` the same findings are also printed as GitHub Actions annotations, which GitHub shows on the lines of

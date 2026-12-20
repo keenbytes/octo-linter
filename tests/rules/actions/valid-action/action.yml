@@ -7,6 +7,10 @@ inputs:
   optional-input-1:
     description: Input that is optional
     default: ""
+  required-input-with-default:
+    description: Input that is required, and has a default value, so it does not have to be set
+    required: true
+    default: "x"
 outputs:
   output-1:
     description: Sample output

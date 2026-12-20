@@ -2,6 +2,9 @@
 
 Group of rules related to naming convention of action and workflow fields which check if they are in specific format.
 
+The rules are warnings in the config from `octo-linter init`, and the ones for the names of jobs and referenced
+variables are disabled there, as these names differ between projects. The example below enables all of them.
+
 ## Rules
 
 ```yaml

@@ -2,6 +2,8 @@
 
 Group of rules checking various things related to runner.
 
+Both rules are disabled in the config from `octo-linter init`. The example below enables them.
+
 ## Rules
 
 ```yaml
@@ -9,7 +11,7 @@ version: '3'
 rules:
   workflow_runners:
     not_latest: true
-    timeout_minutes_required: false
+    timeout_minutes_required: true
 ```
 
 |Rule|Description|Value|

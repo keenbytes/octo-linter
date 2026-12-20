@@ -15,15 +15,16 @@ rules:
   # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/filenames.md
   filenames:
     # Allowed extensions of action files: action.yml or action.yaml.
-    action_filename_extensions_allowed: ['yml']
+    action_filename_extensions_allowed: ['yml', 'yaml']
     # Naming convention of the directories of actions.
     action_directory_name_format: dash-case
     # Allowed extensions of workflow files.
-    workflow_filename_extensions_allowed: ['yml']
+    workflow_filename_extensions_allowed: ['yml', 'yaml']
     # Naming convention of the names of workflow files, without the extension.
     workflow_filename_base_format: dash-case;underscore-prefix-allowed
     warning_only:
       - action_directory_name_format
+      - workflow_filename_base_format
 
   # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/naming_conventions.md
   naming_conventions:
@@ -31,8 +32,9 @@ rules:
     action_input_name_format: dash-case
     # Naming convention of action outputs.
     action_output_name_format: dash-case
-    # Naming convention of variables referenced in actions, e.g. ${{ env.NAME }}, ${{ vars.NAME }}.
-    action_referenced_variable_format: ALL_CAPS
+    # Naming convention of variables referenced in actions, e.g. ${{ env.NAME }}, ${{ vars.NAME }}. Disabled by default,
+    # as names of variables differ between projects: set e.g. ALL_CAPS to require one.
+    action_referenced_variable_format: false
     # Naming convention of 'env' of action steps.
     action_step_env_format: ALL_CAPS
     # Naming convention of 'env' of workflows.
@@ -41,24 +43,33 @@ rules:
     workflow_job_env_format: ALL_CAPS
     # Naming convention of 'env' of steps in jobs.
     workflow_job_step_env_format: ALL_CAPS
-    # Naming convention of variables referenced in workflows, e.g. ${{ env.NAME }}, ${{ vars.NAME }}.
-    workflow_referenced_variable_format: ALL_CAPS
+    # Naming convention of variables referenced in workflows, e.g. ${{ env.NAME }}, ${{ vars.NAME }}. Disabled by
+    # default, as names of variables differ between projects: set e.g. ALL_CAPS to require one.
+    workflow_referenced_variable_format: false
     # Naming convention of 'workflow_dispatch' inputs.
     workflow_dispatch_input_name_format: dash-case
     # Naming convention of 'workflow_call' inputs.
     workflow_call_input_name_format: dash-case
-    # Naming convention of job names.
-    workflow_job_name_format: dash-case
-    # Name of the job when a workflow has only one job.
-    workflow_single_job_only_name: main
+    # Naming convention of job names. Disabled by default, as names of jobs differ between projects, e.g. snake_case:
+    # set e.g. dash-case to require one.
+    workflow_job_name_format: false
+    # Name of the job when a workflow has only one job. Disabled by default, as it is a convention: set e.g. main to
+    # require it.
+    workflow_single_job_only_name: false
+    # Naming conventions are a matter of style, so they are warnings.
     warning_only:
       - action_input_name_format
       - action_output_name_format
+      - action_referenced_variable_format
       - action_step_env_format
       - workflow_env_format
-      - workflow_referenced_variable_format
-      - workflow_job_name_format
+      - workflow_job_env_format
       - workflow_job_step_env_format
+      - workflow_referenced_variable_format
+      - workflow_dispatch_input_name_format
+      - workflow_call_input_name_format
+      - workflow_job_name_format
+      - workflow_single_job_only_name
 
   # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/required_fields.md
   required_fields:
@@ -162,8 +173,9 @@ rules:
 
   # https://github.com/keenbytes/octo-linter/blob/main/docs/rules/workflow_runners.md
   workflow_runners:
-    # 'runs-on' does not use a 'latest' runner image, which changes over time.
-    not_latest: true
+    # 'runs-on' does not use a 'latest' runner image, which changes over time. Disabled by default, as 'latest' images
+    # are common and updated by GitHub: enable it to require pinned images, e.g. ubuntu-24.04.
+    not_latest: false
     # Every job has 'timeout-minutes', as a job that hangs runs for 6 hours by default. A number is the maximum number
     # of minutes allowed. Disabled by default, as most jobs do not set it.
     timeout_minutes_required: false

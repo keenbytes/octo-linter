@@ -130,7 +130,9 @@ func (r ValidInputs) processStepActionInputs(
 	foundNotCompliant := false
 
 	for daInputName, daInput := range stepActionInputs {
-		if !daInput.Required {
+		// GitHub uses the default value of an input that is not set, so a required input with a default value does
+		// not have to be set, e.g. 'wait-for-processing' of github/codeql-action/upload-sarif.
+		if !daInput.Required || daInput.Default != "" {
 			continue
 		}
 
