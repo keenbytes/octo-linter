@@ -161,7 +161,7 @@ git clone https://github.com/keenbytes/octo-linter.git
 mkdir output
 
 cd octo-linter/example
-docker run --platform=linux/amd64 --rm --name octo-linter \
+docker run --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/output:/output \

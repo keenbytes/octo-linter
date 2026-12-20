@@ -6,7 +6,7 @@ repository. Use below commands to see octo-linter in action after cloning the re
 
 ````
 cd octo-linter/example
-docker run --platform=linux/amd64 --rm --name octo-linter \
+docker run --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/overrides:/overrides \
@@ -63,7 +63,7 @@ Please see the modified code below:
 ````
 mkdir output
 
-docker run --platform=linux/amd64 --rm --name octo-linter \
+docker run --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   -v $(pwd)/output:/output \
@@ -86,7 +86,7 @@ octo-linter can scan the code for `secrets` and `variables` and compare them wit
 or `var` that is not on the list, tool will output info about it.  See below run and its output.
 
 ````
-docker run --platform=linux/amd64 --rm --name octo-linter \
+docker run --rm --name octo-linter \
   -v $(pwd)/dot-github:/dot-github \
   -v $(pwd):/config \
   ghcr.io/keenbytes/octo-linter/octo-linter:v3.12.0 \
